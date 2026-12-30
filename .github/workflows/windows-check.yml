@@ -27,17 +27,4 @@ jobs:
         run: |
           gh release download --repo pal1000/mesa-dist-win --pattern 'mesa3d-*-release-msvc.7z' --output mesa.7z
           7z x -y -omesa mesa.7z x64 | Out-Null
-          Start-Process "$PWD\neu\Scart-Setup.exe" '/S' -Wait
-          $dir = "$env:LOCALAPPDATA\Programs\Scart"
-          $gdb = (Get-Command gdb -ErrorAction SilentlyContinue).Source; if (-not $gdb) { $gdb = 'C:\mingw64\bin\gdb.exe' }
-          "setres gdb: $gdb"
-          function Versuch($was) {
-            "=== $was"
-            "set pagination off`nset confirm off`nrun`nbt 40`ninfo registers`nx/6i `$pc`ninfo sharedlibrary" | Set-Content befehle.gdb
-            $p = Start-Process $gdb "-batch -x befehle.gdb `"$dir\scart.exe`"" -PassThru -NoNewWindow -RedirectStandardOutput gdb.txt -RedirectStandardError gdberr.txt
-            if (-not $p.WaitForExit(25000)) { "laeuft noch nach 25 s"; Get-Process | Where-Object MainWindowTitle | ForEach-Object { "$($_.Name): $($_.MainWindowTitle)" }; Stop-Process -Name scart -Force -ErrorAction SilentlyContinue; Start-Sleep 2 }
-            Get-Content gdb.txt | Where-Object { $_ -notmatch '^\[(New|Thread)' } | Select-Object -First 110; Get-Content gdberr.txt | Select-Object -First 10
-          }
-          Versuch 'ohne Mesa'
-          Copy-Item mesa\x64\opengl32.dll, mesa\x64\libgallium_wgl.dll $dir
-          Versuch 'mit Mesa'
+          ./windows/check.ps1 -Setup "$PWD\neu\Scart-Setup.exe" -Tests "$PWD\neu\scart-tests.exe" -Mesa "$PWD\mesa\x64"

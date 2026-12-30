@@ -34,8 +34,9 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q mingw-w64 nsis p7zip-full
-          rustup update stable
-          rustup target add x86_64-pc-windows-gnu
+          rust=$(sed -n 's/^RUST=//p' build-windows.sh)
+          rustup toolchain install "$rust" --profile minimal -t x86_64-pc-windows-gnu
+          echo "RUSTUP_TOOLCHAIN=$rust" >> "$GITHUB_ENV"
       - name: Build
         run: ./build-windows.sh
       - name: Tests for Windows
