@@ -1,5 +1,7 @@
 //! Der Zustand des Fensters und alles, was man darin tun kann.
 
+use crate::lang::tr;
+use crate::say;
 use crate::connect::Dialog;
 use crate::library::{self, Episode, Home, Kind, Media, Store, Title, is_subtitle, is_video, plain, scan};
 use crate::mpv::Mpv;
@@ -220,15 +222,15 @@ impl App {
         let folder = self.store.folders.remove(i);
         self.titles.retain(|t| t.home != Home::Folder(folder.clone()));
         self.after_leaving();
-        self.toast_plain("Ordner entfernt. Deine Dateien sind unberührt.");
+        self.toast_plain(tr("Folder removed. Your files are untouched.", "Ordner entfernt. Deine Dateien sind unberührt."));
     }
 
     pub fn ask_folder(&self, ctx: &egui::Context) {
-        self.ask(ctx, || rfd::FileDialog::new().set_title("Ordner mit Videos wählen").pick_folder().map(Picked::Folder))
+        self.ask(ctx, || rfd::FileDialog::new().set_title(tr("Choose a folder with videos", "Ordner mit Videos wählen")).pick_folder().map(Picked::Folder))
     }
 
     pub fn ask_video(&self, ctx: &egui::Context) {
-        self.ask(ctx, || rfd::FileDialog::new().set_title("Video öffnen").add_filter("Videos", &["mkv", "mp4", "m4v", "mov", "avi", "webm", "ts", "m2ts", "mpg", "mpeg"]).pick_file().map(Picked::Video))
+        self.ask(ctx, || rfd::FileDialog::new().set_title(tr("Open video", "Video öffnen")).add_filter("Videos", &["mkv", "mp4", "m4v", "mov", "avi", "webm", "ts", "m2ts", "mpg", "mpeg"]).pick_file().map(Picked::Video))
     }
 
     /// Der Dialog gehoert dem System und darf warten, ohne dass hier etwas stehen bleibt.
@@ -247,7 +249,7 @@ impl App {
             if f.is_dir() { self.add_folder(f.clone(), ctx) }
             else if is_subtitle(f) && self.now.is_some() {
                 if let Some(m) = &mut self.mpv { m.subtitle(f) }
-                self.toast_plain("Untertitel geladen");
+                self.toast_plain(tr("Subtitles loaded", "Untertitel geladen"));
             } else if is_video(f) { return self.play_file(f.clone(), ctx) }
         }
     }
@@ -342,7 +344,7 @@ impl App {
         self.store.favorites = old.favorites;
         self.store.progress = old.progress;
         self.rev += 1;
-        self.toast = Some(("Rückgängig gemacht".into(), ctx.input(|i| i.time), false));
+        self.toast = Some((tr("Undone", "Rückgängig gemacht").into(), ctx.input(|i| i.time), false));
         self.store.save();
     }
 
@@ -351,22 +353,42 @@ impl App {
     }
 
     fn named(&self, keys: &[String]) -> String {
-        if keys.len() == 1 { self.title(&keys[0]).map_or("Titel".into(), |t| format!("„{}“", t.name)) } else { format!("{} Titel", keys.len()) }
+        match self.title(&keys[0]) {
+            Some(t) if keys.len() == 1 => say!("“{}”", "„{}“", t.name),
+            _ => say!("{} titles", "{} Titel", keys.len()),
+        }
     }
 
     pub fn mark(&mut self, keys: Vec<String>, on: bool, ctx: &egui::Context) {
-        let m = format!("{} als {}gesehen markiert", self.named(&keys), if on { "" } else { "nicht " });
+        let what = self.named(&keys);
+        let m = if on { say!("{} marked as watched", "{} als gesehen markiert", what) } else { say!("{} marked as unwatched", "{} als nicht gesehen markiert", what) };
         self.change(m, ctx, |a| keys.iter().for_each(|k| if let Some(t) = a.titles.iter().find(|t| t.key == *k) { a.store.mark_title(t, on) }));
     }
 
     pub fn like(&mut self, keys: Vec<String>, on: bool, ctx: &egui::Context) {
-        let m = format!("{} {}", self.named(&keys), if on { "zu den Favoriten" } else { "nicht mehr in den Favoriten" });
+        let what = self.named(&keys);
+        let m = if on { say!("{} added to favorites", "{} zu den Favoriten", what) } else { say!("{} removed from favorites", "{} nicht mehr in den Favoriten", what) };
         self.change(m, ctx, |a| keys.iter().for_each(|k| if on { a.store.favorites.insert(k.clone()); } else { a.store.favorites.remove(k); }));
     }
 
     pub fn mark_episodes(&mut self, keys: Vec<String>, on: bool, ctx: &egui::Context) {
-        let m = format!("{} als {}gesehen markiert", if keys.len() == 1 { "Folge".into() } else { format!("{} Folgen", keys.len()) }, if on { "" } else { "nicht " });
+        let what = if keys.len() == 1 { tr("Episode", "Folge").into() } else { say!("{} episodes", "{} Folgen", keys.len()) };
+        let m = if on { say!("{} marked as watched", "{} als gesehen markiert", what) } else { say!("{} marked as unwatched", "{} als nicht gesehen markiert", what) };
         self.change(m, ctx, |a| keys.iter().for_each(|k| a.store.mark(k, on)));
+    }
+
+    /// Stellt die Sprache um, sofort und fuers naechste Mal.
+    pub fn speak(&mut self, to: &str, ctx: &egui::Context) {
+        self.store.language = Some(to.to_owned());
+        crate::lang::set(Some(to));
+        self.genre = None;
+        self.examples();
+        if let Some(m) = &self.mpv { m.speak() }
+        self.tmdb.forget_asked();
+        // Die Namen der Fassungen entstehen beim Einlesen.
+        for f in self.store.folders.clone() { self.read(&f, ctx) }
+        for a in self.store.accounts.clone() { self.refresh(&a.id, ctx) }
+        self.store.save();
     }
 
     // ---- Abspielen
@@ -389,7 +411,7 @@ impl App {
             if let Some(e) = self.store.current(&t).cloned() { return self.play_episode(&t, &e, restart, ctx) }
             // Die Folgen holt Scart erst jetzt von der Quelle.
             self.pending = Some(t.key.clone());
-            self.toast_plain("Folgen werden geladen");
+            self.toast_plain(tr("Loading episodes", "Folgen werden geladen"));
             return self.details_of(&t, ctx);
         }
         let media = self.store.version(&t).map(|v| v.media.clone());
@@ -398,7 +420,7 @@ impl App {
     }
 
     pub fn play_episode(&mut self, t: &Title, e: &Episode, restart: bool, ctx: &egui::Context) {
-        let sub = format!("Staffel {}, Folge {}{}", e.season, e.number, if e.name.is_empty() { String::new() } else { format!(": {}", e.name) });
+        let sub = say!("Season {}, episode {}{}", "Staffel {}, Folge {}{}", e.season, e.number, if e.name.is_empty() { String::new() } else { format!(": {}", e.name) });
         self.start(Now { name: t.name.clone(), sub, key: e.key.clone(), title: Some(t.key.clone()), live: false, media: e.media.clone() }, restart, ctx);
     }
 
@@ -564,17 +586,17 @@ impl App {
             let live = self.now.as_ref().is_some_and(|n| n.live);
             if live && (ended || failed) {
                 // Sender reissen oft kurz ab. Ein paar Mal still neu verbinden, dann Bescheid sagen.
-                if self.retry.1 >= 4 { self.trouble = Some("Der Sender antwortet nicht.".into()) } else if self.retry.0 == 0.0 { self.retry.0 = time + (self.retry.1 + 1) as f64 }
+                if self.retry.1 >= 4 { self.trouble = Some(tr("This channel is not responding.", "Der Sender antwortet nicht.").into()) } else if self.retry.0 == 0.0 { self.retry.0 = time + (self.retry.1 + 1) as f64 }
                 else if time > self.retry.0 {
                     let n = self.retry.1 + 1;
                     self.again(ctx);
                     self.retry = (0.0, n);
                 }
             } else if failed {
-                self.trouble = Some(if matches!(self.now.as_ref().and_then(|n| n.media.as_ref()), Some(Media::File(_))) { "Dieses Video lässt sich nicht öffnen." } else { "Die Quelle gibt dieses Video gerade nicht heraus." }.into())
+                self.trouble = Some(if matches!(self.now.as_ref().and_then(|n| n.media.as_ref()), Some(Media::File(_))) { tr("This video can't be opened.", "Dieses Video lässt sich nicht öffnen.") } else { tr("The source isn't handing out this video right now.", "Die Quelle gibt dieses Video gerade nicht heraus.") }.into())
             } else if ended && left > 15.0 {
                 // Vor dem Schluss zu Ende heisst: Die Verbindung ist weg.
-                self.trouble = Some("Die Verbindung ist abgerissen.".into())
+                self.trouble = Some(tr("The connection was lost.", "Die Verbindung ist abgerissen.").into())
             } else if ended && !self.next(1, ctx) && self.now.as_ref().is_some_and(|n| !self.store.seen.contains(&n.key)) { self.remember() }
             if live && !ended && !failed && self.mpv.as_ref().is_some_and(|m| m.status.position > 0.0) && self.retry.0 == 0.0 { self.retry.1 = 0 }
             ctx.request_repaint_after_secs(0.25);
@@ -713,16 +735,30 @@ impl App {
     }
 }
 
-/// "20:15" in der Zeit dieses Rechners.
+fn here(at: i64) -> Option<chrono::DateTime<chrono::Local>> {
+    Some(chrono::DateTime::from_timestamp(at, 0)?.with_timezone(&chrono::Local))
+}
+
+/// "20:15" oder "8:15 PM" in der Zeit dieses Rechners.
 pub fn hour(at: i64) -> String {
-    chrono::DateTime::from_timestamp(at, 0).map_or(String::new(), |t| t.with_timezone(&chrono::Local).format("%H:%M").to_string())
+    here(at).map_or(String::new(), |t| t.format(if crate::lang::half_day() { "%-I:%M %p" } else { "%H:%M" }).to_string())
+}
+
+/// Der Tag dazu, leer bei heute.
+pub fn day(at: i64) -> String {
+    let Some(t) = here(at) else { return String::new() };
+    match (chrono::Local::now().date_naive() - t.date_naive()).num_days() {
+        0 => String::new(),
+        1 => tr("yesterday", "gestern").into(),
+        -1 => tr("tomorrow", "morgen").into(),
+        _ => t.format(tr("%b %-d", "%d.%m.")).to_string(),
+    }
 }
 
 /// "gestern, 20:15"
 pub fn day_time(at: i64) -> String {
-    let Some(t) = chrono::DateTime::from_timestamp(at, 0).map(|t| t.with_timezone(&chrono::Local)) else { return String::new() };
-    let day = match (chrono::Local::now().date_naive() - t.date_naive()).num_days() { 0 => "heute".into(), 1 => "gestern".into(), -1 => "morgen".into(), _ => t.format("%d.%m.").to_string() };
-    format!("{day}, {}", t.format("%H:%M"))
+    let d = day(at);
+    if d.is_empty() { hour(at) } else { format!("{d}, {}", hour(at)) }
 }
 
 pub fn clock(s: f64) -> String {

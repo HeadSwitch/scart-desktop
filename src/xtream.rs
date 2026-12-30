@@ -1,5 +1,7 @@
 //! Filme, Serien und Sender einer Xtream-Quelle, mit dem eigenen Zugang beim eigenen Anbieter.
 
+use crate::lang::tr;
+use crate::say;
 use crate::cloud::{Account, HTTP};
 use crate::library::{Episode, Home, Kind, Media, Pic, Title, Version, fold, marks, tidy};
 use base64::Engine;
@@ -38,16 +40,16 @@ pub fn parse(server: &str, user: &str, pass: &str) -> Option<(String, String, St
 
 fn explain(e: &ureq::Error) -> String {
     match e {
-        ureq::Error::Timeout(_) => "Die Quelle antwortet nicht.",
-        ureq::Error::HostNotFound => "Die Adresse der Quelle wurde nicht gefunden.",
-        ureq::Error::Tls(_) | ureq::Error::Rustls(_) => "Keine sichere Verbindung möglich. Falls dein Anbieter kein HTTPS hat, schreibe http:// davor.",
-        ureq::Error::Io(e) if e.kind() == std::io::ErrorKind::InvalidData => "Keine sichere Verbindung möglich. Falls dein Anbieter kein HTTPS hat, schreibe http:// davor.",
-        _ => "Die Quelle ist nicht erreichbar.",
+        ureq::Error::Timeout(_) => tr("The source is not responding.", "Die Quelle antwortet nicht."),
+        ureq::Error::HostNotFound => tr("The address of the source was not found.", "Die Adresse der Quelle wurde nicht gefunden."),
+        ureq::Error::Tls(_) | ureq::Error::Rustls(_) => tr("No secure connection is possible. If your provider has no HTTPS, put http:// in front.", "Keine sichere Verbindung möglich. Falls dein Anbieter kein HTTPS hat, schreibe http:// davor."),
+        ureq::Error::Io(e) if e.kind() == std::io::ErrorKind::InvalidData => tr("No secure connection is possible. If your provider has no HTTPS, put http:// in front.", "Keine sichere Verbindung möglich. Falls dein Anbieter kein HTTPS hat, schreibe http:// davor."),
+        _ => tr("The source can't be reached.", "Die Quelle ist nicht erreichbar."),
     }.into()
 }
 
 fn call(a: &Account, pass: &str, action: &str, extra: &[(&str, &str)]) -> Result<impl Read + use<>, String> {
-    let mut url = Url::parse(&a.base).and_then(|u| u.join("player_api.php")).map_err(|_| "Diese Adresse ist ungültig.")?;
+    let mut url = Url::parse(&a.base).and_then(|u| u.join("player_api.php")).map_err(|_| tr("This address is not valid.", "Diese Adresse ist ungültig."))?;
     url.query_pairs_mut().append_pair("username", &a.user).append_pair("password", pass);
     if !action.is_empty() { url.query_pairs_mut().append_pair("action", action); }
     url.query_pairs_mut().extend_pairs(extra);
@@ -55,21 +57,21 @@ fn call(a: &Account, pass: &str, action: &str, extra: &[(&str, &str)]) -> Result
     let r = HTTP.get(url.as_str()).config().timeout_global(Some(Duration::from_secs(300))).timeout_recv_response(Some(Duration::from_secs(60))).max_redirects(5).build().call().map_err(|e| explain(&e))?;
     match r.status().as_u16() {
         200..=299 => Ok(BufReader::new(r.into_body().into_with_config().limit(1 << 30).reader())),
-        c @ (401 | 403) => Err(format!("Die Quelle lehnt ab ({c}). Stimmen Benutzername und Passwort?")),
-        404 => Err("Unter dieser Adresse antwortet keine Xtream-Quelle.".into()),
-        c => Err(format!("Die Quelle meldet einen Fehler ({c}).")),
+        c @ (401 | 403) => Err(say!("The source refuses ({c}). Are the username and password right?", "Die Quelle lehnt ab ({c}). Stimmen Benutzername und Passwort?")),
+        404 => Err(tr("No Xtream source answers at this address.", "Unter dieser Adresse antwortet keine Xtream-Quelle.").into()),
+        c => Err(say!("The source reports an error ({c}).", "Die Quelle meldet einen Fehler ({c}).")),
     }
 }
 
 /// Prueft den Zugang.
 pub fn check(a: &Account, pass: &str) -> Result<(), String> {
-    let j: Value = serde_json::from_reader(call(a, pass, "", &[])?).map_err(|_| "Unter dieser Adresse antwortet keine Xtream-Quelle.")?;
-    let info = j.get("user_info").ok_or("Unter dieser Adresse antwortet keine Xtream-Quelle.")?;
+    let j: Value = serde_json::from_reader(call(a, pass, "", &[])?).map_err(|_| tr("No Xtream source answers at this address.", "Unter dieser Adresse antwortet keine Xtream-Quelle."))?;
+    let info = j.get("user_info").ok_or(tr("No Xtream source answers at this address.", "Unter dieser Adresse antwortet keine Xtream-Quelle."))?;
     if text(&info["auth"]).as_deref() != Some("1") {
-        return Err("Benutzername oder Passwort ist falsch.".into());
+        return Err(tr("The username or password is wrong.", "Benutzername oder Passwort ist falsch.").into());
     }
     match text(&info["status"]) {
-        Some(s) if !s.eq_ignore_ascii_case("active") && s != "null" => Err(format!("Dein Zugang ist nicht aktiv ({}).", s.chars().take(20).collect::<String>())),
+        Some(s) if !s.eq_ignore_ascii_case("active") && s != "null" => Err(say!("Your access is not active ({}).", "Dein Zugang ist nicht aktiv ({}).", s.chars().take(20).collect::<String>())),
         _ => Ok(()),
     }
 }
@@ -178,7 +180,7 @@ impl<'de> Deserialize<'de> for Entry {
 
 fn list(a: &Account, pass: &str, action: &str, stop: &AtomicBool, mut on: impl FnMut(Raw)) -> Result<(), String> {
     let mut d = serde_json::Deserializer::from_reader(call(a, pass, action, &[])?);
-    Each(|r| if !stop.load(Ordering::Relaxed) { on(r) }).deserialize(&mut d).map_err(|e| if e.is_io() { "Die Verbindung zur Quelle ist abgerissen.".into() } else { "Die Antwort der Quelle ist unlesbar.".to_owned() })
+    Each(|r| if !stop.load(Ordering::Relaxed) { on(r) }).deserialize(&mut d).map_err(|e| if e.is_io() { tr("The connection to the source was lost.", "Die Verbindung zur Quelle ist abgerissen.").into() } else { tr("The source's answer can't be read.", "Die Antwort der Quelle ist unlesbar.").to_owned() })
 }
 
 const TAG: &str = r"DE|AT|CH|GER|GERMAN|DEUTSCH|EN|ENG|ENGLISH|US|USA|UK|FR|IT|ES|NL|PL|TR|PT|BR|RU|AR|GR|SE|NO|DK|FI|AL|RO|BG|HU|CZ|IN|LAT|EX-?YU|MULTI(?:-?SUBS?)?|SUBS?|DL|DUAL|VOD|SD|HD|FHD|QHD|UHD|4K|8K|3D|HDR(?:10\+?)?|DV|HEVC|H\.?26[45]|X26[45]|720P|1080P|2160P|WEB-?DL|BLURAY|NF|AMZ|D\+|ATMOS|CAM|HDCAM|TS|HDTS";

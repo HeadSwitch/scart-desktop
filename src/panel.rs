@@ -1,5 +1,7 @@
 //! Details rechts neben dem Raster: Man sieht alles zum Titel, ohne die Uebersicht zu verlassen.
 
+use crate::lang::tr;
+use crate::say;
 use crate::app::App;
 use crate::library::{Home, Title, bytes};
 use crate::theme::*;
@@ -12,7 +14,7 @@ impl App {
         line(ui.painter(), rect.left_top(), rect.left_bottom());
         let mut inner = crate::area(ui, rect, "blatt");
         if self.chosen.len() > 1 { self.several(&mut inner, rect) } else if let Some(t) = self.chosen.first().and_then(|k| self.title(k)).cloned() { if t.live() { self.one_channel(&mut inner, rect, &t) } else { self.one(&mut inner, rect, &t) } }
-        if round(&mut inner, rect.right_top() + vec2(-28.0, 29.0), 32.0, Icon::Close, PAPER, true, "Details schließen", "Esc").clicked() {
+        if round(&mut inner, rect.right_top() + vec2(-28.0, 29.0), 32.0, Icon::Close, PAPER, true, tr("Close details", "Details schließen"), "Esc").clicked() {
             self.panel = false;
         }
     }
@@ -28,12 +30,12 @@ impl App {
                 self.paint_title(ui, &t, false, r, 10.0);
             }
         }
-        text(ui.painter(), c + vec2(0.0, 128.0), Align2::CENTER_CENTER, &format!("{} Titel ausgewählt", keys.len()), 19.0, Bold, PAPER, rect.width() - 40.0);
+        text(ui.painter(), c + vec2(0.0, 128.0), Align2::CENTER_CENTER, &say!("{} titles selected", "{} Titel ausgewählt", keys.len()), 19.0, Bold, PAPER, rect.width() - 40.0);
         let done = keys.iter().all(|k| self.title(k).is_some_and(|t| self.store.done(t)));
         let liked = keys.iter().all(|k| self.store.favorites.contains(k));
         let ctx = ui.ctx().clone();
         let mut y = c.y + 158.0;
-        for (label, ic, what) in [(if done { "Als nicht gesehen markieren" } else { "Als gesehen markieren" }, Icon::Check, 0), (if liked { "Aus Favoriten nehmen" } else { "Zu Favoriten" }, Icon::Heart, 1), ("Auswahl aufheben", Icon::Close, 2)] {
+        for (label, ic, what) in [(if done { tr("Mark as unwatched", "Als nicht gesehen markieren") } else { tr("Mark as watched", "Als gesehen markieren") }, Icon::Check, 0), (if liked { tr("Remove from favorites", "Aus Favoriten nehmen") } else { tr("Add to favorites", "Zu Favoriten") }, Icon::Heart, 1), (tr("Clear selection", "Auswahl aufheben"), Icon::Close, 2)] {
             let w = width(ui.painter(), label, 14.0, Medium) + 54.0;
             if button(ui, pos2(c.x - w / 2.0, y), label, Some(ic), what == 0).clicked() {
                 match what { 0 => self.mark(keys.clone(), !done, &ctx), 1 => self.like(keys.clone(), !liked, &ctx), _ => { self.chosen.clear(); self.panel = false } }
@@ -58,18 +60,18 @@ impl App {
             if !facts.is_empty() { y = text(ui.painter(), pos2(x, y), Align2::LEFT_TOP, &facts.join(",  "), 13.5, Regular, DIM, w).bottom() + 16.0 }
             if t.versions.len() > 1 { y = self.versions(ui, t, x, y, w) }
             let going = self.store.going(t).cloned();
-            let label = if t.series() { self.store.current(t).map_or("Abspielen".into(), |e| format!("{} S{} F{}", if going.is_some() { "Fortsetzen" } else { "Abspielen" }, e.season, e.number)) } else if going.is_some() { "Fortsetzen".into() } else { "Abspielen".to_owned() };
+            let label = if t.series() { self.store.current(t).map_or(tr("Play", "Abspielen").into(), |e| say!("{} S{} E{}", "{} S{} F{}", if going.is_some() { tr("Resume", "Fortsetzen") } else { tr("Play", "Abspielen") }, e.season, e.number)) } else if going.is_some() { tr("Resume", "Fortsetzen").into() } else { tr("Play", "Abspielen").to_owned() };
             let b = button(ui, pos2(x, y), &label, Some(Icon::Play), true);
             if b.clicked() { self.play(&t.key, false, &ctx) }
             let mut bx = b.rect.right() + 26.0;
             let c = b.rect.center().y;
             if going.is_some() {
-                if round(ui, pos2(bx, c), 36.0, Icon::Restart, SOFT, false, "Von vorn", "").clicked() { self.play(&t.key, true, &ctx) }
+                if round(ui, pos2(bx, c), 36.0, Icon::Restart, SOFT, false, tr("Start over", "Von vorn"), "").clicked() { self.play(&t.key, true, &ctx) }
                 bx += 38.0;
             }
             let (liked, done) = (self.store.favorites.contains(&t.key), self.store.done(t));
-            if round(ui, pos2(bx, c), 36.0, if liked { Icon::HeartFull } else { Icon::Heart }, if liked { PAPER } else { SOFT }, false, if liked { "Aus Favoriten nehmen" } else { "Zu Favoriten" }, "Strg+D").clicked() { self.like(vec![t.key.clone()], !liked, &ctx) }
-            if round(ui, pos2(bx + 38.0, c), 36.0, Icon::Check, SOFT, done, if done { "Als nicht gesehen markieren" } else { "Als gesehen markieren" }, "Strg+G").clicked() { self.mark(vec![t.key.clone()], !done, &ctx) }
+            if round(ui, pos2(bx, c), 36.0, if liked { Icon::HeartFull } else { Icon::Heart }, if liked { PAPER } else { SOFT }, false, if liked { tr("Remove from favorites", "Aus Favoriten nehmen") } else { tr("Add to favorites", "Zu Favoriten") }, tr("Ctrl+D", "Strg+D")).clicked() { self.like(vec![t.key.clone()], !liked, &ctx) }
+            if round(ui, pos2(bx + 38.0, c), 36.0, Icon::Check, SOFT, done, if done { tr("Mark as unwatched", "Als nicht gesehen markieren") } else { tr("Mark as watched", "Als gesehen markieren") }, tr("Ctrl+G", "Strg+G")).clicked() { self.mark(vec![t.key.clone()], !done, &ctx) }
             y = b.rect.bottom() + 18.0;
             if let Some(p) = &going {
                 bar(ui.painter(), Rect::from_min_size(pos2(x, y), vec2(w, 3.0)), p.fraction());
@@ -90,7 +92,7 @@ impl App {
     /// Auswahl zwischen den Fassungen eines Films.
     fn versions(&mut self, ui: &mut Ui, t: &Arc<Title>, x: f32, y: f32, w: f32) -> f32 {
         let now = self.store.version(t).map_or(String::new(), |v| v.label.clone());
-        let label = format!("Fassung: {now}");
+        let label = say!("Version: {now}", "Fassung: {now}");
         let bw = (width(ui.painter(), &label, 13.0, Medium) + 44.0).min(w);
         let rect = Rect::from_min_size(pos2(x, y), vec2(bw, 32.0));
         let r = ui.interact(rect, ui.scope_id().with("fassung"), Sense::click()).on_hover_cursor(CursorIcon::PointingHand);
@@ -105,17 +107,17 @@ impl App {
     fn episodes(&mut self, ui: &mut Ui, t: &Arc<Title>, x: f32, mut y: f32, w: f32) -> f32 {
         let ctx = ui.ctx().clone();
         if t.episodes.is_empty() {
-            text(ui.painter(), pos2(x, y), Align2::LEFT_TOP, if self.asked.contains(&t.key) { "Folgen werden geladen" } else { "Die Folgen sind gerade nicht zu bekommen." }, 13.5, Regular, DIM, w);
+            text(ui.painter(), pos2(x, y), Align2::LEFT_TOP, if self.asked.contains(&t.key) { tr("Loading episodes", "Folgen werden geladen") } else { tr("The episodes aren't available right now.", "Die Folgen sind gerade nicht zu bekommen.") }, 13.5, Regular, DIM, w);
             return y + 20.0;
         }
         let seasons = t.seasons();
         let season = self.season.filter(|s| seasons.contains(s)).or_else(|| self.store.current(t).map(|e| e.season)).unwrap_or(1);
         if seasons.len() > 5 {
-            let r = button(ui, pos2(x, y), &format!("Staffel {season}"), Some(Icon::Down), false);
-            dropdown(&r, |ui| for s in &seasons { if entry(ui, &format!("Staffel {s}"), "", *s == season) { self.season = Some(*s) } });
+            let r = button(ui, pos2(x, y), &say!("Season {season}", "Staffel {season}"), Some(Icon::Down), false);
+            dropdown(&r, |ui| for s in &seasons { if entry(ui, &say!("Season {s}", "Staffel {s}"), "", *s == season) { self.season = Some(*s) } });
             y += 48.0;
         } else if seasons.len() > 1 {
-            let names: Vec<String> = seasons.iter().map(|s| if seasons.len() < 4 { format!("Staffel {s}") } else { format!("St. {s}") }).collect();
+            let names: Vec<String> = seasons.iter().map(|s| if seasons.len() < 4 { say!("Season {s}", "Staffel {s}") } else { format!("St. {s}") }).collect();
             if let (Some(i), _) = tabs(ui, pos2(x, y), &names, seasons.iter().position(|s| *s == season).unwrap_or(0)) { self.season = Some(seasons[i]) }
             y += 46.0;
         }
@@ -132,21 +134,21 @@ impl App {
             if over || current { ui.painter().rect_filled(row, 8.0, white(if current { 0.12 } else { 0.06 })); }
             let n = pos2(row.left() + 24.0, row.center().y);
             if over || current { icon(ui, Icon::Play, n, 14.0, PAPER) } else { text(ui.painter(), n, Align2::CENTER_CENTER, &e.number.to_string(), 13.5, Regular, FADED, 30.0); }
-            let name = if e.name.is_empty() { format!("Folge {}", e.number) } else { e.name.clone() };
+            let name = if e.name.is_empty() { say!("Episode {}", "Folge {}", e.number) } else { e.name.clone() };
             let lift = if open.is_some() { 5.0 } else { 0.0 };
             text(ui.painter(), pos2(row.left() + 48.0, n.y - lift), Align2::LEFT_CENTER, &name, 14.0, Medium, if seen && !over { DIM } else { PAPER }, row.width() - 90.0);
             if let Some(p) = &open { bar(ui.painter(), Rect::from_min_size(pos2(row.left() + 48.0, n.y + 9.0), vec2(130.0, 3.0)), p.fraction()) }
             if seen { icon(ui, Icon::Check, pos2(row.right() - 20.0, n.y), 15.0, DIM) }
             if r.clicked() { self.play_episode(t, e, false, &ctx) }
             context(&r, |ui| {
-                if entry(ui, if open.is_some() { "Fortsetzen" } else { "Abspielen" }, "", false) { self.play_episode(t, e, false, &ctx) }
-                if open.is_some() && entry(ui, "Von vorn", "", false) { self.play_episode(t, e, true, &ctx) }
-                if entry(ui, if seen { "Als nicht gesehen markieren" } else { "Als gesehen markieren" }, "", false) { self.mark_episodes(vec![e.key.clone()], !seen, &ctx) }
-                if entry(ui, "Bis hierher als gesehen markieren", "", false) {
+                if entry(ui, if open.is_some() { tr("Resume", "Fortsetzen") } else { tr("Play", "Abspielen") }, "", false) { self.play_episode(t, e, false, &ctx) }
+                if open.is_some() && entry(ui, tr("Start over", "Von vorn"), "", false) { self.play_episode(t, e, true, &ctx) }
+                if entry(ui, if seen { tr("Mark as unwatched", "Als nicht gesehen markieren") } else { tr("Mark as watched", "Als gesehen markieren") }, "", false) { self.mark_episodes(vec![e.key.clone()], !seen, &ctx) }
+                if entry(ui, tr("Mark watched up to here", "Bis hierher als gesehen markieren"), "", false) {
                     let until = t.episodes.iter().position(|o| o.key == e.key).unwrap_or(0);
                     self.mark_episodes(t.episodes[..=until].iter().map(|e| e.key.clone()).collect(), true, &ctx)
                 }
-                if let Some(p) = e.media.as_ref().and_then(|m| m.file()) && entry(ui, "Im Dateimanager zeigen", "", false) { crate::system::reveal(p) }
+                if let Some(p) = e.media.as_ref().and_then(|m| m.file()) && entry(ui, tr("Show in file manager", "Im Dateimanager zeigen"), "", false) { crate::system::reveal(p) }
             });
         }
         y

@@ -1,6 +1,8 @@
 //! Die eigenen Dateien bei TorBox, Real-Debrid, AllDebrid, Premiumize oder auf einem anderen Speicher mit WebDAV.
 //! Scart liest nur, was dort im Konto liegt. Gesucht, hinzugefuegt oder geprueft wird nichts.
 
+use crate::lang::tr;
+use crate::say;
 use crate::library::{Media, is_extra, is_video};
 use percent_encoding::percent_decode_str;
 use serde::{Deserialize, Serialize};
@@ -44,33 +46,33 @@ impl Service {
     /// Wie die beiden Felder heissen. Ohne zweites reicht dem Dienst ein Schluessel.
     pub fn fields(self) -> (&'static str, Option<&'static str>) {
         match self {
-            Service::TorBox => ("E-Mail bei TorBox", Some("Passwort")),
-            Service::RealDebrid => ("Benutzername", Some("WebDAV-Passwort")),
-            Service::AllDebrid => ("API-Schlüssel", None),
-            Service::Premiumize => ("Kundennummer", Some("PIN (API-Schlüssel)")),
-            Service::WebDav | Service::Xtream => ("Benutzername", Some("Passwort")),
+            Service::TorBox => (tr("TorBox email", "E-Mail bei TorBox"), Some(tr("Password", "Passwort"))),
+            Service::RealDebrid => (tr("Username", "Benutzername"), Some(tr("WebDAV password", "WebDAV-Passwort"))),
+            Service::AllDebrid => (tr("API key", "API-Schlüssel"), None),
+            Service::Premiumize => (tr("Customer ID", "Kundennummer"), Some(tr("PIN (API key)", "PIN (API-Schlüssel)"))),
+            Service::WebDav | Service::Xtream => (tr("Username", "Benutzername"), Some(tr("Password", "Passwort"))),
         }
     }
 
     pub fn help(self) -> &'static str {
         match self {
-            Service::TorBox => "Zeigt die Filme und Serien aus deinem Konto. Du meldest dich mit E-Mail und Passwort von TorBox an.",
-            Service::RealDebrid => "Benutzername und WebDAV-Passwort stehen auf real-debrid.com in deinem Konto. Das WebDAV-Passwort ist ein anderes als das, mit dem du dich dort anmeldest.",
-            Service::AllDebrid => "Lege auf alldebrid.com unter „API keys“ einen Schlüssel an und trage ihn hier ein. Ein Passwort brauchst du nicht.",
-            Service::Premiumize => "Kundennummer und PIN, auch API-Schlüssel genannt, stehen auf premiumize.me in deinem Konto.",
-            Service::Xtream => "Filme, Serien und Live-Sender von deinem Anbieter. Du kannst auch den ganzen Link einfügen, dann stehen Benutzername und Passwort schon darin.",
-            Service::WebDav => "Für ein NAS, Nextcloud oder einen anderen Speicher mit WebDAV.",
+            Service::TorBox => tr("Shows the movies and series in your account. Sign in with your TorBox email and password.", "Zeigt die Filme und Serien aus deinem Konto. Du meldest dich mit E-Mail und Passwort von TorBox an."),
+            Service::RealDebrid => tr("You find the username and WebDAV password in your account on real-debrid.com. The WebDAV password is not the one you sign in with there.", "Benutzername und WebDAV-Passwort stehen auf real-debrid.com in deinem Konto. Das WebDAV-Passwort ist ein anderes als das, mit dem du dich dort anmeldest."),
+            Service::AllDebrid => tr("Create a key on alldebrid.com under “API keys” and enter it here. You don't need a password.", "Lege auf alldebrid.com unter „API keys“ einen Schlüssel an und trage ihn hier ein. Ein Passwort brauchst du nicht."),
+            Service::Premiumize => tr("You find the customer ID and PIN, also called API key, in your account on premiumize.me.", "Kundennummer und PIN, auch API-Schlüssel genannt, stehen auf premiumize.me in deinem Konto."),
+            Service::Xtream => tr("Movies, series and live channels from your provider. You can also paste the whole link, it already contains the username and password.", "Filme, Serien und Live-Sender von deinem Anbieter. Du kannst auch den ganzen Link einfügen, dann stehen Benutzername und Passwort schon darin."),
+            Service::WebDav => tr("For a NAS, Nextcloud or any other storage with WebDAV.", "Für ein NAS, Nextcloud oder einen anderen Speicher mit WebDAV."),
         }
     }
 
     fn missing(self) -> &'static str {
         match self {
-            Service::TorBox => "Bitte E-Mail und Passwort angeben.",
-            Service::RealDebrid => "Bitte Benutzername und WebDAV-Passwort angeben.",
-            Service::AllDebrid => "Bitte den API-Schlüssel angeben.",
-            Service::Premiumize => "Bitte Kundennummer und PIN angeben.",
-            Service::Xtream => "Bitte Adresse, Benutzername und Passwort angeben.",
-            Service::WebDav => "Bitte eine Adresse angeben, etwa https://nas.beispiel.de/dav",
+            Service::TorBox => tr("Please enter your email and password.", "Bitte E-Mail und Passwort angeben."),
+            Service::RealDebrid => tr("Please enter your username and WebDAV password.", "Bitte Benutzername und WebDAV-Passwort angeben."),
+            Service::AllDebrid => tr("Please enter the API key.", "Bitte den API-Schlüssel angeben."),
+            Service::Premiumize => tr("Please enter your customer ID and PIN.", "Bitte Kundennummer und PIN angeben."),
+            Service::Xtream => tr("Please enter the address, username and password.", "Bitte Adresse, Benutzername und Passwort angeben."),
+            Service::WebDav => tr("Please enter an address, for example https://nas.example.com/dav", "Bitte eine Adresse angeben, etwa https://nas.beispiel.de/dav"),
         }
     }
 
@@ -188,8 +190,8 @@ fn basic(user: &str, pass: &str) -> String {
 /// Die Adresse, unter der ein Video wirklich liegt. Debrid-Dienste leiten dafuer auf einen anderen Rechner um, und der bekommt die
 /// Zugangsdaten nicht zu sehen. mpv kann das nicht uebernehmen: Beim Spulen vergisst es die Anmeldung.
 pub fn resolve(a: &Account, pass: &str, url: &str) -> Result<String, String> {
-    let signed = a.signed(url, pass).ok_or("Diese Adresse passt nicht zur Quelle.")?;
-    let mut at = Url::parse(url).map_err(|_| "Diese Adresse ist ungültig.")?;
+    let signed = a.signed(url, pass).ok_or(tr("This address doesn't belong to the source.", "Diese Adresse passt nicht zur Quelle."))?;
+    let mut at = Url::parse(url).map_err(|_| tr("This address is not valid.", "Diese Adresse ist ungültig."))?;
     for _ in 0..6 {
         let own = a.covers(&at);
         let mut r = HTTP.get(at.as_str()).header("Range", "bytes=0-0");
@@ -198,31 +200,33 @@ pub fn resolve(a: &Account, pass: &str, url: &str) -> Result<String, String> {
         match r.status().as_u16() {
             200..=299 => return Ok(if own { a.signed(at.as_str(), pass).unwrap_or(signed) } else { at.into() }),
             300..=399 => {
-                let to = r.headers().get("Location").and_then(|l| l.to_str().ok()).and_then(|l| at.join(l).ok()).filter(|u| matches!(u.scheme(), "http" | "https")).ok_or("Der Speicher leitet ins Leere um.")?;
+                let to = r.headers().get("Location").and_then(|l| l.to_str().ok()).and_then(|l| at.join(l).ok()).filter(|u| matches!(u.scheme(), "http" | "https")).ok_or(tr("The storage redirects to nowhere.", "Der Speicher leitet ins Leere um."))?;
                 at = to;
             }
-            401 | 403 => return Err(format!("{} verweigert dieses Video.", a.name())),
-            404 | 410 => return Err("Dieses Video liegt dort nicht mehr.".into()),
-            429 => return Err("Zu viele Anfragen. Bitte in ein paar Minuten noch einmal versuchen.".into()),
-            c => return Err(format!("{} meldet einen Fehler ({c}).", a.name())),
+            401 | 403 => return Err(say!("{} refuses this video.", "{} verweigert dieses Video.", a.name())),
+            404 | 410 => return Err(tr("This video is no longer there.", "Dieses Video liegt dort nicht mehr.").into()),
+            429 => return Err(tr("Too many requests. Please try again in a few minutes.", "Zu viele Anfragen. Bitte in ein paar Minuten noch einmal versuchen.").into()),
+            c => return Err(say!("{} reports an error ({c}).", "{} meldet einen Fehler ({c}).", a.name())),
         }
     }
-    Err("Der Speicher leitet im Kreis um.".into())
+    Err(tr("The storage redirects in circles.", "Der Speicher leitet im Kreis um.").into())
 }
 
 /// Uebersetzt Netzfehler in etwas, womit man etwas anfangen kann.
 pub fn explain(e: &ureq::Error) -> &'static str {
     match e {
-        ureq::Error::Timeout(_) => "Der Speicher antwortet nicht.",
-        ureq::Error::HostNotFound => "Die Adresse wurde nicht gefunden. Bist du mit dem Internet verbunden?",
-        ureq::Error::Tls(_) | ureq::Error::Rustls(_) => "Keine sichere Verbindung (HTTPS) zu diesem Speicher möglich.",
-        ureq::Error::Io(e) if e.kind() == std::io::ErrorKind::InvalidData => "Keine sichere Verbindung (HTTPS) zu diesem Speicher möglich.",
-        _ => "Der Speicher ist nicht erreichbar.",
+        ureq::Error::Timeout(_) => tr("The storage is not responding.", "Der Speicher antwortet nicht."),
+        ureq::Error::HostNotFound => tr("The address was not found. Are you connected to the internet?", "Die Adresse wurde nicht gefunden. Bist du mit dem Internet verbunden?"),
+        ureq::Error::Tls(_) | ureq::Error::Rustls(_) => tr("No secure connection (HTTPS) to this storage is possible.", "Keine sichere Verbindung (HTTPS) zu diesem Speicher möglich."),
+        ureq::Error::Io(e) if e.kind() == std::io::ErrorKind::InvalidData => tr("No secure connection (HTTPS) to this storage is possible.", "Keine sichere Verbindung (HTTPS) zu diesem Speicher möglich."),
+        _ => tr("The storage can't be reached.", "Der Speicher ist nicht erreichbar."),
     }
 }
 
 const ASK: &str = r#"<?xml version="1.0" encoding="utf-8"?><propfind xmlns="DAV:"><prop><resourcetype/><getcontentlength/><getlastmodified/></prop></propfind>"#;
-const NONE: &str = "Unter dieser Adresse gibt es kein WebDAV.";
+fn none() -> &'static str {
+    tr("There is no WebDAV at this address.", "Unter dieser Adresse gibt es kein WebDAV.")
+}
 
 enum Fail {
     Gone,
@@ -236,29 +240,29 @@ fn list(a: &Account, pass: &str, folder: &Url) -> Result<Vec<Entry>, Fail> {
     loop {
         let mut r = Request::builder().method("PROPFIND").uri(folder.as_str()).header("Depth", "1").header("Content-Type", "application/xml; charset=utf-8");
         if !a.user.is_empty() { r = r.header("Authorization", basic(&a.user, pass)) }
-        let mut answer = match HTTP.run(r.body(ASK).map_err(|_| Fail::Said(NONE.into()))?) { Ok(r) => r, Err(e) => return said(explain(&e)) };
+        let mut answer = match HTTP.run(r.body(ASK).map_err(|_| Fail::Said(none().into()))?) { Ok(r) => r, Err(e) => return said(explain(&e)) };
         let base = folder.as_str() == a.base;
         return match answer.status().as_u16() {
             207 => {
                 let text = match answer.body_mut().with_config().limit(64 << 20).read_to_string() { Ok(t) => t, Err(e) => return said(explain(&e)) };
-                parse(&text, &a.url(), folder).ok_or(Fail::Said(NONE.into()))
+                parse(&text, &a.url(), folder).ok_or(Fail::Said(none().into()))
             }
-            401 if fixed => said(&format!("{} nimmt diese Angaben nicht an. Bitte vergleiche sie mit deinem Konto dort.", a.name())),
-            401 => said("Benutzername oder Passwort ist falsch."),
-            403 if fixed => said(&format!("{} verweigert den Zugriff. Läuft ein VPN, versuche einen anderen Server.", a.name())),
-            403 => said("Der Speicher verweigert den Zugriff."),
+            401 if fixed => said(&say!("{} doesn't accept these details. Please compare them with your account there.", "{} nimmt diese Angaben nicht an. Bitte vergleiche sie mit deinem Konto dort.", a.name())),
+            401 => said(tr("The username or password is wrong.", "Benutzername oder Passwort ist falsch.")),
+            403 if fixed => said(&say!("{} denies access. If you use a VPN, try another server.", "{} verweigert den Zugriff. Läuft ein VPN, versuche einen anderen Server.", a.name())),
+            403 => said(tr("The storage denies access.", "Der Speicher verweigert den Zugriff.")),
             404 if !base => Err(Fail::Gone),
-            404 => said("Diesen Ordner gibt es dort nicht."),
+            404 => said(tr("This folder doesn't exist there.", "Diesen Ordner gibt es dort nicht.")),
             429 => match waits.next() {
                 Some(s) => { std::thread::sleep(Duration::from_secs(s)); continue }
-                None => said("Zu viele Anfragen. Bitte in ein paar Minuten noch einmal versuchen."),
+                None => said(tr("Too many requests. Please try again in a few minutes.", "Zu viele Anfragen. Bitte in ein paar Minuten noch einmal versuchen.")),
             },
             300..=399 => said(&match answer.headers().get("Location").and_then(|l| l.to_str().ok()).and_then(|l| folder.join(l).ok()) {
-                Some(l) => format!("Der Speicher ist umgezogen nach {}{}. Bitte diese Adresse angeben.", l.origin().ascii_serialization(), l.path()),
-                None => NONE.into(),
+                Some(l) => say!("The storage has moved to {}{}. Please use that address.", "Der Speicher ist umgezogen nach {}{}. Bitte diese Adresse angeben.", l.origin().ascii_serialization(), l.path()),
+                None => none().into(),
             }),
-            200..=299 | 405 | 501 => said(NONE),
-            c => said(&format!("Der Speicher meldet einen Fehler ({c}).")),
+            200..=299 | 405 | 501 => said(none()),
+            c => said(&say!("The storage reports an error ({c}).", "Der Speicher meldet einen Fehler ({c}).")),
         };
     }
 }
@@ -294,7 +298,7 @@ fn parse(xml: &str, base: &Url, folder: &Url) -> Option<Vec<Entry>> {
 
 pub fn check(a: &Account, pass: &str) -> Result<(), String> {
     if a.service == Service::Xtream { return crate::xtream::check(a, pass) }
-    match list(a, pass, &a.url()) { Ok(_) => Ok(()), Err(Fail::Said(s)) => Err(s), Err(Fail::Gone) => Err(NONE.into()) }
+    match list(a, pass, &a.url()) { Ok(_) => Ok(()), Err(Fail::Said(s)) => Err(s), Err(Fail::Gone) => Err(none().into()) }
 }
 
 /// Alle Videos unter dem Startordner. [count] meldet, wie viele es bisher sind.
@@ -426,7 +430,7 @@ pub mod tests {
         let d = serve(None);
         let (a, pass) = account(&d, "falsch");
         assert_eq!(check(&a, &pass).unwrap_err(), "Benutzername oder Passwort ist falsch.");
-        for (status, want) in [("200 OK", NONE), ("500 Kaputt", "Der Speicher meldet einen Fehler (500)."), ("403 Nein", "Der Speicher verweigert den Zugriff.")] {
+        for (status, want) in [("200 OK", none()), ("500 Kaputt", "Der Speicher meldet einen Fehler (500)."), ("403 Nein", "Der Speicher verweigert den Zugriff.")] {
             let d = serve(Some(status));
             let (mut a, pass) = account(&d, "x");
             assert_eq!(check(&a, &pass).unwrap_err(), want);

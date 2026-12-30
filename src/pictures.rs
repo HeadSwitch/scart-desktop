@@ -13,9 +13,8 @@ use std::sync::{Arc, Condvar, Mutex};
 
 macro_rules! art { ($($n:literal),*) => { [$(($n, include_bytes!(concat!("../assets/art/", $n)) as &[u8])),*] }; }
 
-static ART: [(&str, &[u8]); 30] = art![
-    "b-1.jpg", "b-2.jpg", "b-3.jpg", "b-4.jpg", "b-5.jpg", "b-6.jpg", "b-7.jpg", "b-8.jpg", "b-9.jpg", "b-10.jpg", "b-11.jpg", "b-12.jpg", "b-20.jpg", "b-21.jpg", "b-22.jpg", "p-1.jpg", "p-2.jpg",
-    "p-3-de.jpg", "p-4-de.jpg", "p-5-de.jpg", "p-6.jpg", "p-7.jpg", "p-8-de.jpg", "p-9-de.jpg", "p-10.jpg", "p-11-de.jpg", "p-12.jpg", "p-20.jpg", "p-21.jpg", "p-22.jpg"
+static ART: [(&str, &[u8]); 36] = art![
+    "b-1.jpg", "b-2.jpg", "b-3.jpg", "b-4.jpg", "b-5.jpg", "b-6.jpg", "b-7.jpg", "b-8.jpg", "b-9.jpg", "b-10.jpg", "b-11.jpg", "b-12.jpg", "b-20.jpg", "b-21.jpg", "b-22.jpg", "p-1.jpg", "p-2.jpg", "p-3-de.jpg", "p-3-en.jpg", "p-4-de.jpg", "p-4-en.jpg", "p-5-de.jpg", "p-5-en.jpg", "p-6.jpg", "p-7.jpg", "p-8-de.jpg", "p-8-en.jpg", "p-9-de.jpg", "p-9-en.jpg", "p-10.jpg", "p-11-de.jpg", "p-11-en.jpg", "p-12.jpg", "p-20.jpg", "p-21.jpg", "p-22.jpg"
 ];
 
 pub struct Picture {

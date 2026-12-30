@@ -1,5 +1,7 @@
 //! Live-TV: links alle Sender mit dem, was gerade laeuft, rechts das Programm des gewaehlten.
 
+use crate::lang::tr;
+use crate::say;
 use crate::app::{App, day_time, hour};
 use crate::library::{Pic, Title, now};
 use crate::theme::*;
@@ -51,12 +53,12 @@ impl App {
                 if let Some(p) = p {
                     text(ui.painter(), pos2(px, row.center().y - 9.0), Align2::LEFT_CENTER, &p.title, 13.5, Regular, SOFT, pw);
                     let c = row.center().y + 12.0;
-                    let r = text(ui.painter(), pos2(px, c), Align2::LEFT_CENTER, &format!("bis {}", hour(p.stop)), 12.0, Regular, FADED, 70.0);
+                    let r = text(ui.painter(), pos2(px, c), Align2::LEFT_CENTER, &say!("until {}", "bis {}", hour(p.stop)), 12.0, Regular, FADED, 70.0);
                     bar(ui.painter(), Rect::from_min_size(pos2(r.right() + 10.0, c - 1.5), vec2((pw - r.width() - 10.0).clamp(20.0, 150.0), 3.0)), (time - p.start) as f32 / (p.stop - p.start) as f32);
                 }
                 if later > 0.0 && let Some(n) = then {
                     text(ui.painter(), pos2(x + w - later, row.center().y - 9.0), Align2::LEFT_CENTER, &n.title, 13.0, Regular, DIM, later - 12.0);
-                    text(ui.painter(), pos2(x + w - later, row.center().y + 12.0), Align2::LEFT_CENTER, &format!("ab {}", hour(n.start)), 12.0, Regular, FADED, later - 12.0);
+                    text(ui.painter(), pos2(x + w - later, row.center().y + 12.0), Align2::LEFT_CENTER, &say!("from {}", "ab {}", hour(n.start)), 12.0, Regular, FADED, later - 12.0);
                 }
             }
             self.menu(ui, &r, t);
@@ -77,16 +79,16 @@ impl App {
         let mut y = rect.top() + 122.0;
         if !t.category.is_empty() { text(ui.painter(), pos2(x, y), Align2::LEFT_TOP, &t.category, 13.5, Regular, DIM, w); }
         y += 28.0;
-        let b = button(ui, pos2(x, y), "Ansehen", Some(Icon::Play), true);
+        let b = button(ui, pos2(x, y), tr("Watch", "Ansehen"), Some(Icon::Play), true);
         if b.clicked() { self.play(&t.key, false, &ctx) }
         let liked = self.store.favorites.contains(&t.key);
-        if round(ui, pos2(b.rect.right() + 26.0, b.rect.center().y), 36.0, if liked { Icon::HeartFull } else { Icon::Heart }, if liked { PAPER } else { SOFT }, false, if liked { "Aus Favoriten nehmen" } else { "Zu Favoriten" }, "Strg+D").clicked() { self.like(vec![t.key.clone()], !liked, &ctx) }
+        if round(ui, pos2(b.rect.right() + 26.0, b.rect.center().y), 36.0, if liked { Icon::HeartFull } else { Icon::Heart }, if liked { PAPER } else { SOFT }, false, if liked { tr("Remove from favorites", "Aus Favoriten nehmen") } else { tr("Add to favorites", "Zu Favoriten") }, tr("Ctrl+D", "Strg+D")).clicked() { self.like(vec![t.key.clone()], !liked, &ctx) }
         y += 54.0;
         line(ui.painter(), pos2(rect.left(), y), pos2(rect.right(), y));
         let part = Rect::from_min_max(pos2(rect.left(), y), rect.max);
         ScrollArea::vertical().id_salt(("programm", &t.key)).auto_shrink(false).show(&mut crate::area(ui, part, "programm"), |ui| {
             let mut y = ui.max_rect().top() + 10.0;
-            if list.is_empty() { text(ui.painter(), pos2(x, y + 8.0), Align2::LEFT_TOP, if self.programs.contains_key(&t.key) { "Zu diesem Sender gibt es kein Programm." } else { "Programm wird geladen" }, 13.5, Regular, DIM, w); }
+            if list.is_empty() { text(ui.painter(), pos2(x, y + 8.0), Align2::LEFT_TOP, if self.programs.contains_key(&t.key) { tr("There is no program guide for this channel.", "Zu diesem Sender gibt es kein Programm.") } else { tr("Loading the program guide", "Programm wird geladen") }, 13.5, Regular, DIM, w); }
             let current = list.iter().position(|p| p.stop > time);
             for (i, p) in list.iter().enumerate() {
                 let row = Rect::from_min_size(pos2(x - 10.0, y), vec2(w + 20.0, 46.0));
@@ -102,10 +104,10 @@ impl App {
                 }
                 if on || (again && r.contains_pointer()) { ui.painter().rect_filled(row, 8.0, white(if on { 0.1 } else { 0.06 })); }
                 let past = p.stop <= time;
-                text(ui.painter(), pos2(row.left() + 10.0, row.center().y - if on { 5.0 } else { 0.0 }), Align2::LEFT_CENTER, &p.title, 13.5, if on { Medium } else { Regular }, if on { PAPER } else if past && !again { FADED } else { SOFT }, w - 100.0);
+                text(ui.painter(), pos2(row.left() + 10.0, row.center().y - if on { 5.0 } else { 0.0 }), Align2::LEFT_CENTER, &p.title, 13.5, if on { Medium } else { Regular }, if on { PAPER } else if past && !again { FADED } else { SOFT }, w - if crate::app::day(p.start).is_empty() { 90.0 } else { 160.0 });
                 if on { bar(ui.painter(), Rect::from_min_size(pos2(row.left() + 10.0, row.center().y + 9.0), vec2(w - 100.0, 3.0)), (time - p.start) as f32 / (p.stop - p.start) as f32) }
-                let when = day_time(p.start).trim_start_matches("heute, ").to_owned();
-                let when = text(ui.painter(), row.right_center() - vec2(10.0, 0.0), Align2::RIGHT_CENTER, &when, 12.5, Regular, FADED, 90.0);
+                let when = day_time(p.start);
+                let when = text(ui.painter(), row.right_center() - vec2(10.0, 0.0), Align2::RIGHT_CENTER, &when, 12.5, Regular, FADED, 140.0);
                 if again {
                     if r.contains_pointer() { ui.ctx().set_cursor_icon(CursorIcon::PointingHand); icon(ui, Icon::Restart, pos2(when.left() - 14.0, row.center().y), 14.0, PAPER) }
                     if r.clicked() { self.play_again(t, p, &ctx) }

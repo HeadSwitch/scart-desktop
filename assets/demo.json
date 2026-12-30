@@ -2,192 +2,378 @@
  "titles": [
   {
    "key": "m1",
-   "name": "Metropolis",
+   "name": [
+    "Metropolis",
+    "Metropolis"
+   ],
    "year": 1927,
-   "genre": "Science-Fiction",
+   "genre": [
+    "Science Fiction",
+    "Science-Fiction"
+   ],
    "minutes": 153,
-   "plot": "In der Stadt der Zukunft leben die Reichen in Türmen aus Licht, tief darunter halten Arbeiter die Maschinen am Laufen. Dann folgt der Sohn des Herrschers einer Unbekannten hinab.",
+   "plot": [
+    "In the city of the future the rich live in towers of light, while workers far below keep the machines running. Then the ruler's son follows a stranger down.",
+    "In der Stadt der Zukunft leben die Reichen in Türmen aus Licht, tief darunter halten Arbeiter die Maschinen am Laufen. Dann folgt der Sohn des Herrschers einer Unbekannten hinab."
+   ],
    "wide": "b-1.jpg",
-   "poster": "p-1.jpg",
+   "poster": [
+    "p-1.jpg",
+    "p-1.jpg"
+   ],
    "seasons": 0
   },
   {
    "key": "m2",
-   "name": "Nosferatu",
+   "name": [
+    "Nosferatu",
+    "Nosferatu"
+   ],
    "year": 1922,
-   "genre": "Horror",
+   "genre": [
+    "Horror",
+    "Horror"
+   ],
    "minutes": 94,
-   "plot": "Ein junger Makler reist zu einem einsamen Schloss in den Bergen. Sein Gastgeber zeigt sich nur nachts, und er will in die Stadt ziehen.",
+   "plot": [
+    "A young clerk travels to a lonely castle in the mountains. His host only shows himself at night, and he wants to move to town.",
+    "Ein junger Makler reist zu einem einsamen Schloss in den Bergen. Sein Gastgeber zeigt sich nur nachts, und er will in die Stadt ziehen."
+   ],
    "wide": "b-2.jpg",
-   "poster": "p-2.jpg",
+   "poster": [
+    "p-2.jpg",
+    "p-2.jpg"
+   ],
    "seasons": 0
   },
   {
    "key": "m8",
-   "name": "Frau im Mond",
+   "name": [
+    "Woman in the Moon",
+    "Frau im Mond"
+   ],
    "year": 1929,
-   "genre": "Science-Fiction",
+   "genre": [
+    "Science Fiction",
+    "Science-Fiction"
+   ],
    "minutes": 165,
-   "plot": "Ein Professor ist sicher, dass es auf dem Mond Gold gibt. Eine Rakete startet, und nicht jeder an Bord meint es gut.",
+   "plot": [
+    "A professor is sure there is gold on the moon. A rocket sets out, and not everyone on board has good intentions.",
+    "Ein Professor ist sicher, dass es auf dem Mond Gold gibt. Eine Rakete startet, und nicht jeder an Bord meint es gut."
+   ],
    "wide": "b-8.jpg",
-   "poster": "p-8-de.jpg",
+   "poster": [
+    "p-8-en.jpg",
+    "p-8-de.jpg"
+   ],
    "seasons": 0
   },
   {
    "key": "m3",
-   "name": "Der General",
+   "name": [
+    "The General",
+    "Der General"
+   ],
    "year": 1926,
-   "genre": "Komödie",
+   "genre": [
+    "Comedy",
+    "Komödie"
+   ],
    "minutes": 78,
-   "plot": "Ein Lokführer liebt zwei Dinge: seine Lok und Annabelle. Als beide entführt werden, fährt er allein hinterher.",
+   "plot": [
+    "An engineer loves two things: his locomotive and Annabelle. When both are stolen, he goes after them alone.",
+    "Ein Lokführer liebt zwei Dinge: seine Lok und Annabelle. Als beide entführt werden, fährt er allein hinterher."
+   ],
    "wide": "b-3.jpg",
-   "poster": "p-3-de.jpg",
+   "poster": [
+    "p-3-en.jpg",
+    "p-3-de.jpg"
+   ],
    "seasons": 0
   },
   {
    "key": "m5",
-   "name": "Die Reise zum Mond",
+   "name": [
+    "A Trip to the Moon",
+    "Die Reise zum Mond"
+   ],
    "year": 1902,
-   "genre": "Science-Fiction",
+   "genre": [
+    "Science Fiction",
+    "Science-Fiction"
+   ],
    "minutes": 13,
-   "plot": "Ein paar mutige Astronomen lassen sich zum Mond schießen. Der ist davon nicht begeistert.",
+   "plot": [
+    "A few brave astronomers have themselves shot at the moon. It is not amused.",
+    "Ein paar mutige Astronomen lassen sich zum Mond schießen. Der ist davon nicht begeistert."
+   ],
    "wide": "b-5.jpg",
-   "poster": "p-5-de.jpg",
+   "poster": [
+    "p-5-en.jpg",
+    "p-5-de.jpg"
+   ],
    "seasons": 0
   },
   {
    "key": "m6",
-   "name": "Sherlock Jr.",
+   "name": [
+    "Sherlock Jr.",
+    "Sherlock Jr."
+   ],
    "year": 1924,
-   "genre": "Komödie",
+   "genre": [
+    "Comedy",
+    "Komödie"
+   ],
    "minutes": 45,
-   "plot": "Ein Filmvorführer schläft bei der Arbeit ein und läuft geradewegs in den Film hinein.",
+   "plot": [
+    "A projectionist falls asleep at work and walks straight into the movie.",
+    "Ein Filmvorführer schläft bei der Arbeit ein und läuft geradewegs in den Film hinein."
+   ],
    "wide": "b-6.jpg",
-   "poster": "p-6.jpg",
+   "poster": [
+    "p-6.jpg",
+    "p-6.jpg"
+   ],
    "seasons": 0
   },
   {
    "key": "m10",
-   "name": "Safety Last!",
+   "name": [
+    "Safety Last!",
+    "Safety Last!"
+   ],
    "year": 1923,
-   "genre": "Komödie",
+   "genre": [
+    "Comedy",
+    "Komödie"
+   ],
    "minutes": 73,
-   "plot": "Um seine Freundin zu beeindrucken, klettert ein Verkäufer an einem Hochhaus hinauf. Die Uhr ist im Weg.",
+   "plot": [
+    "To impress his girlfriend, a salesman climbs a high-rise. The clock is in the way.",
+    "Um seine Freundin zu beeindrucken, klettert ein Verkäufer an einem Hochhaus hinauf. Die Uhr ist im Weg."
+   ],
    "wide": "b-10.jpg",
-   "poster": "p-10.jpg",
+   "poster": [
+    "p-10.jpg",
+    "p-10.jpg"
+   ],
    "seasons": 0
   },
   {
    "key": "m12",
-   "name": "Die Nibelungen",
+   "name": [
+    "Die Nibelungen",
+    "Die Nibelungen"
+   ],
    "year": 1924,
-   "genre": "Fantasy",
+   "genre": [
+    "Fantasy",
+    "Fantasy"
+   ],
    "minutes": 143,
-   "plot": "Siegfried reitet durch den tiefen Wald, einem Drachen und seinem Schicksal entgegen.",
+   "plot": [
+    "Siegfried rides through the deep forest, towards a dragon and his fate.",
+    "Siegfried reitet durch den tiefen Wald, einem Drachen und seinem Schicksal entgegen."
+   ],
    "wide": "b-12.jpg",
-   "poster": "p-12.jpg",
+   "poster": [
+    "p-12.jpg",
+    "p-12.jpg"
+   ],
    "seasons": 0
   },
   {
    "key": "m4",
-   "name": "Das Cabinet des Dr. Caligari",
+   "name": [
+    "The Cabinet of Dr. Caligari",
+    "Das Cabinet des Dr. Caligari"
+   ],
    "year": 1920,
-   "genre": "Horror",
+   "genre": [
+    "Horror",
+    "Horror"
+   ],
    "minutes": 76,
-   "plot": "Ein Schausteller führt einen Schlafwandler vor, der die Zukunft kennt. Am nächsten Morgen ist ein Mann tot.",
+   "plot": [
+    "A showman presents a sleepwalker who knows the future. The next morning a man is dead.",
+    "Ein Schausteller führt einen Schlafwandler vor, der die Zukunft kennt. Am nächsten Morgen ist ein Mann tot."
+   ],
    "wide": "b-4.jpg",
-   "poster": "p-4-de.jpg",
+   "poster": [
+    "p-4-en.jpg",
+    "p-4-de.jpg"
+   ],
    "seasons": 0
   },
   {
    "key": "m7",
-   "name": "Faust",
+   "name": [
+    "Faust",
+    "Faust"
+   ],
    "year": 1926,
-   "genre": "Horror",
+   "genre": [
+    "Horror",
+    "Horror"
+   ],
    "minutes": 107,
-   "plot": "Ein alter Gelehrter unterschreibt einen Vertrag, den er besser genauer gelesen hätte.",
+   "plot": [
+    "An old scholar signs a contract he should have read more closely.",
+    "Ein alter Gelehrter unterschreibt einen Vertrag, den er besser genauer gelesen hätte."
+   ],
    "wide": "b-7.jpg",
-   "poster": "p-7.jpg",
+   "poster": [
+    "p-7.jpg",
+    "p-7.jpg"
+   ],
    "seasons": 0
   },
   {
    "key": "m9",
-   "name": "Der Golem",
+   "name": [
+    "The Golem",
+    "Der Golem"
+   ],
    "year": 1920,
-   "genre": "Horror",
+   "genre": [
+    "Horror",
+    "Horror"
+   ],
    "minutes": 86,
-   "plot": "Ein Rabbi erweckt einen Riesen aus Lehm zum Leben. Erst hilft er, dann hört er nicht mehr.",
+   "plot": [
+    "A rabbi brings a giant of clay to life. At first it helps, then it stops listening.",
+    "Ein Rabbi erweckt einen Riesen aus Lehm zum Leben. Erst hilft er, dann hört er nicht mehr."
+   ],
    "wide": "b-9.jpg",
-   "poster": "p-9-de.jpg",
+   "poster": [
+    "p-9-en.jpg",
+    "p-9-de.jpg"
+   ],
    "seasons": 0
   },
   {
    "key": "m11",
-   "name": "Der müde Tod",
+   "name": [
+    "Destiny",
+    "Der müde Tod"
+   ],
    "year": 1921,
-   "genre": "Fantasy",
+   "genre": [
+    "Fantasy",
+    "Fantasy"
+   ],
    "minutes": 105,
-   "plot": "Drei Kerzen, drei Geschichten: Eine junge Frau verhandelt mit dem Tod um ihren Liebsten.",
+   "plot": [
+    "Three candles, three stories: a young woman bargains with Death for the man she loves.",
+    "Drei Kerzen, drei Geschichten: Eine junge Frau verhandelt mit dem Tod um ihren Liebsten."
+   ],
    "wide": "b-11.jpg",
-   "poster": "p-11-de.jpg",
+   "poster": [
+    "p-11-en.jpg",
+    "p-11-de.jpg"
+   ],
    "seasons": 0
   },
   {
    "key": "s1",
-   "name": "Les Vampires",
+   "name": [
+    "Les Vampires",
+    "Les Vampires"
+   ],
    "year": 1915,
-   "genre": "Krimi",
+   "genre": [
+    "Crime",
+    "Krimi"
+   ],
    "minutes": 0,
-   "plot": "Ein Reporter jagt eine Verbrecherbande durch das nächtliche Paris.",
+   "plot": [
+    "A reporter hunts a criminal gang through Paris at night.",
+    "Ein Reporter jagt eine Verbrecherbande durch das nächtliche Paris."
+   ],
    "wide": "b-20.jpg",
-   "poster": "p-20.jpg",
+   "poster": [
+    "p-20.jpg",
+    "p-20.jpg"
+   ],
    "seasons": 2
   },
   {
    "key": "s2",
-   "name": "Fantômas",
+   "name": [
+    "Fantômas",
+    "Fantômas"
+   ],
    "year": 1913,
-   "genre": "Krimi",
+   "genre": [
+    "Crime",
+    "Krimi"
+   ],
    "minutes": 0,
-   "plot": "Niemand kennt sein Gesicht. Der Kommissar kommt immer einen Moment zu spät.",
+   "plot": [
+    "Nobody knows his face. The inspector only ever arrives a moment too late.",
+    "Niemand kennt sein Gesicht. Der Kommissar kommt immer einen Moment zu spät."
+   ],
    "wide": "b-21.jpg",
-   "poster": "p-21.jpg",
+   "poster": [
+    "p-21.jpg",
+    "p-21.jpg"
+   ],
    "seasons": 1
   },
   {
    "key": "s3",
-   "name": "Judex",
+   "name": [
+    "Judex",
+    "Judex"
+   ],
    "year": 1916,
-   "genre": "Krimi",
+   "genre": [
+    "Crime",
+    "Krimi"
+   ],
    "minutes": 0,
-   "plot": "Ein Mann im schwarzen Umhang bringt einen betrügerischen Bankier vor Gericht.",
+   "plot": [
+    "A man in a black cloak brings a crooked banker to justice.",
+    "Ein Mann im schwarzen Umhang bringt einen betrügerischen Bankier vor Gericht."
+   ],
    "wide": "b-22.jpg",
-   "poster": "p-22.jpg",
+   "poster": [
+    "p-22.jpg",
+    "p-22.jpg"
+   ],
    "seasons": 1
   }
  ],
  "episodes": [
   [
+   "The Head",
    "Der Kopf",
    20
   ],
   [
+   "The Ring",
    "Der Ring",
    21
   ],
   [
+   "The Red Book",
    "Das rote Buch",
    6
   ],
   [
+   "The Ghost",
    "Das Gespenst",
    9
   ],
   [
+   "The Escape",
    "Die Flucht",
    4
   ],
   [
+   "Eyes",
    "Augen",
    12
   ]

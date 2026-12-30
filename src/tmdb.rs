@@ -1,6 +1,7 @@
 //! Poster, Hintergruende und Inhaltsangaben von themoviedb.org, mit dem eigenen Schluessel. Gesendet werden Titel und Jahr, sonst nichts,
 //! und nur fuer Titel, die gerade zu sehen sind. Ohne Schluessel fragt Scart dort nie an.
 
+use crate::lang::tr;
 use crate::cloud::HTTP;
 use crate::library::{Pic, Title, cache, fold, now};
 use eframe::egui;
@@ -40,13 +41,13 @@ fn images() -> String {
 }
 
 fn name(t: &Title) -> String {
-    format!("{}|{}|{}", if t.series() { "tv" } else { "movie" }, fold(&t.name), t.year.unwrap_or(0))
+    format!("{}|{}|{}|{}", tr("en", "de"), if t.series() { "tv" } else { "movie" }, fold(&t.name), t.year.unwrap_or(0))
 }
 
 /// None bei 404 oder abgelehntem Schluessel, Err bei allem, was sich spaeter noch einmal lohnt.
 fn get(key: &str, path: &str, query: &[(&str, &str)]) -> Result<Option<Value>, ()> {
     let mut url = Url::parse(&format!("{}{path}", api())).map_err(|_| ())?;
-    url.query_pairs_mut().append_pair("language", "de-DE").extend_pairs(query);
+    url.query_pairs_mut().append_pair("language", tr("en-US", "de-DE")).extend_pairs(query);
     // Der lange v4-Token gehoert in den Header, der kurze v3-Schluessel geht nur als Parameter.
     if key.len() <= 40 { url.query_pairs_mut().append_pair("api_key", key); }
     let mut r = HTTP.get(url.as_str());
@@ -57,7 +58,7 @@ fn get(key: &str, path: &str, query: &[(&str, &str)]) -> Result<Option<Value>, (
 
 /// Ob TMDB den Schluessel annimmt.
 pub fn check(key: &str) -> Result<(), String> {
-    match get(key, "configuration", &[]) { Ok(Some(_)) => Ok(()), Ok(None) => Err("TMDB lehnt diesen Schlüssel ab.".into()), Err(()) => Err("TMDB ist nicht erreichbar.".into()) }
+    match get(key, "configuration", &[]) { Ok(Some(_)) => Ok(()), Ok(None) => Err(tr("TMDB rejects this key.", "TMDB lehnt diesen Schlüssel ab.").into()), Err(()) => Err(tr("TMDB can't be reached.", "TMDB ist nicht erreichbar.").into()) }
 }
 
 fn s<'a>(j: &'a Value, k: &str) -> Option<&'a str> {
@@ -95,6 +96,11 @@ impl Tmdb {
         let (send, done) = channel();
         let known = std::fs::read_to_string(cache().join("tmdb.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
         Tmdb { known, asked: HashSet::new(), ask: None, done, send, fresh: false }
+    }
+
+    /// In einer anderen Sprache ist alles neu zu fragen.
+    pub fn forget_asked(&mut self) {
+        self.asked.clear();
     }
 
     pub fn on(&self) -> bool {

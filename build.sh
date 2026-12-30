@@ -1,6 +1,6 @@
 #!/bin/sh
-# Baut Scart in einem alten Debian, damit die Datei auch auf aelteren Distributionen laeuft. Braucht Docker.
-# Ergebnis: target/alt/release/scart
+# Builds Scart inside an old Debian so the file also runs on older distributions. Needs Docker.
+# Result: target/alt/release/scart
 set -e
 cd "$(dirname "$0")"
 mkdir -p target/alt

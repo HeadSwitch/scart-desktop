@@ -5,6 +5,7 @@ mod browse;
 mod channels;
 mod cloud;
 mod connect;
+mod lang;
 mod library;
 mod mpv;
 mod palette;
@@ -18,20 +19,22 @@ mod theme;
 mod tmdb;
 mod xtream;
 
+use crate::lang::tr;
 use app::{App, View};
 use eframe::egui::{self, CursorIcon, Id, Rect, ResizeDirection, Sense, Ui, UiBuilder, ViewportCommand, pos2, vec2};
 use theme::*;
 
 fn main() -> eframe::Result {
-    if std::env::args().any(|a| a == "--eintragen") {
+    let store = library::Store::load();
+    lang::set(store.language.as_deref());
+    if std::env::args().any(|a| a == "--install") {
         match system::register() {
-            Ok(p) => println!("Scart steht jetzt im Startmenü ({}).", p.display()),
-            Err(e) => eprintln!("Das ging nicht: {e}"),
+            Ok(p) => println!("{}", say!("Scart is now in your app menu ({}).", "Scart steht jetzt im Startmenü ({}).", p.display())),
+            Err(e) => eprintln!("{}", say!("That didn't work: {e}", "Das ging nicht: {e}")),
         }
         return Ok(());
     }
     let files = std::env::args_os().skip(1).map(Into::into).collect();
-    let store = library::Store::load();
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png")).unwrap_or_default();
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_title("Scart").with_app_id("scart").with_icon(icon).with_decorations(false).with_inner_size(store.window).with_min_inner_size([640.0, 460.0]).with_drag_and_drop(true),
@@ -68,7 +71,7 @@ impl eframe::App for App {
             let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, Id::unique("ablegen")));
             p.rect_filled(all, 0.0, black(0.7));
             p.rect_stroke(all.shrink(24.0), 18.0, egui::Stroke::new(2.0, white(0.5)), egui::StrokeKind::Inside);
-            text(&p, all.center(), egui::Align2::CENTER_CENTER, "Loslassen, um Videos zu öffnen oder Ordner hinzuzufügen", 20.0, Medium, PAPER, all.width() - 80.0);
+            text(&p, all.center(), egui::Align2::CENTER_CENTER, tr("Drop to open videos or add folders", "Loslassen, um Videos zu öffnen oder Ordner hinzuzufügen"), 20.0, Medium, PAPER, all.width() - 80.0);
         }
         self.edges(ui, all);
     }
@@ -118,8 +121,8 @@ impl App {
 
     pub fn window_buttons(&self, ui: &mut Ui, right: f32, y: f32) {
         let max = ui.input(|i| i.viewport().maximized.unwrap_or(false));
-        if round(ui, pos2(right - 28.0, y), 32.0, Icon::Close, DIM, false, "Schließen", "Strg+Q").clicked() { ui.send_viewport_cmd(ViewportCommand::Close) }
-        if round(ui, pos2(right - 64.0, y), 32.0, Icon::Max, DIM, false, if max { "Verkleinern" } else { "Maximieren" }, "").clicked() { ui.send_viewport_cmd(ViewportCommand::Maximized(!max)) }
-        if round(ui, pos2(right - 100.0, y), 32.0, Icon::Min, DIM, false, "Minimieren", "").clicked() { ui.send_viewport_cmd(ViewportCommand::Minimized(true)) }
+        if round(ui, pos2(right - 28.0, y), 32.0, Icon::Close, DIM, false, tr("Close", "Schließen"), tr("Ctrl+Q", "Strg+Q")).clicked() { ui.send_viewport_cmd(ViewportCommand::Close) }
+        if round(ui, pos2(right - 64.0, y), 32.0, Icon::Max, DIM, false, if max { tr("Restore", "Verkleinern") } else { tr("Maximize", "Maximieren") }, "").clicked() { ui.send_viewport_cmd(ViewportCommand::Maximized(!max)) }
+        if round(ui, pos2(right - 100.0, y), 32.0, Icon::Min, DIM, false, tr("Minimize", "Minimieren"), "").clicked() { ui.send_viewport_cmd(ViewportCommand::Minimized(true)) }
     }
 }

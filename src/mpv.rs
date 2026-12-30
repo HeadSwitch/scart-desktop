@@ -1,6 +1,8 @@
 //! mpv, eingebunden ueber libmpv. Das Bild entsteht auf der Grafikkarte und landet in einer Textur, die sich gross, klein oder
 //! in einem eigenen Fenster zeigen laesst. Fehlt mpv auf dem Rechner, startet Scart trotzdem und sagt es beim Abspielen.
 
+use crate::lang::tr;
+use crate::say;
 use eframe::{egui, glow, glow::HasContext};
 use libloading::Library;
 use std::ffi::{CStr, CString, c_char, c_double, c_int, c_void};
@@ -172,7 +174,7 @@ impl Mpv {
     pub fn new(ctx: &egui::Context, gl: &glow::Context, loader: Loader) -> Option<Self> {
         let api = Api::load()?;
         let audio = std::env::var("SCART_AO").unwrap_or_default();
-        let mut options = vec![("vo", "libmpv"), ("hwdec", "auto-copy-safe"), ("ytdl", "no"), ("load-scripts", "no"), ("user-agent", "Scart"), ("alang", "de,deu,ger"),
+        let mut options = vec![("vo", "libmpv"), ("hwdec", "auto-copy-safe"), ("ytdl", "no"), ("load-scripts", "no"), ("user-agent", "Scart"), ("alang", own_language()),
             // Puffer fuers Netz, klein genug, um den Speicher nicht zu fuellen.
             ("demuxer-max-bytes", "96MiB"), ("demuxer-max-back-bytes", "24MiB"), ("network-timeout", "20"), ("stream-lavf-o", "reconnect=1,reconnect_streamed=1,reconnect_delay_max=5"),
             // mpv prueft Zertifikate sonst nicht, und hier gehen Zugangsdaten durch.
@@ -299,7 +301,7 @@ impl Mpv {
             let at = |n: &str| self.string(&format!("track-list/{i}/{n}")).filter(|s| !s.is_empty());
             let id = at("id").and_then(|s| s.parse().ok()).unwrap_or(0);
             let parts: Vec<String> = [at("lang").map(|l| language(&l)), at("title"), at("demux-channel-count").and_then(|c| match c.as_str() { "6" => Some("5.1".into()), "8" => Some("7.1".into()), _ => None })].into_iter().flatten().collect();
-            Track { id, name: if parts.is_empty() { format!("Spur {id}") } else { parts.join(", ") }, on: at("selected").as_deref() == Some("yes") }
+            Track { id, name: if parts.is_empty() { say!("Track {id}", "Spur {id}") } else { parts.join(", ") }, on: at("selected").as_deref() == Some("yes") }
         }).collect()
     }
 
@@ -376,6 +378,11 @@ impl Mpv {
         }
     }
 
+    /// Nimmt ab dem naechsten Video die Tonspur in der Sprache der App.
+    pub fn speak(&self) {
+        self.set("alang", own_language());
+    }
+
     pub fn step(&self, back: bool) {
         self.api.command(self.h, &[if back { "frame-back-step" } else { "frame-step" }])
     }
@@ -435,12 +442,16 @@ pub fn still(video: &Path, to: &Path) -> bool {
     made
 }
 
+fn own_language() -> &'static str {
+    tr("en,eng", "de,deu,ger")
+}
+
 fn language(code: &str) -> String {
     let c = code.split('-').next().unwrap_or(code).to_lowercase();
     match c.as_str() {
-        "de" | "deu" | "ger" => "Deutsch", "en" | "eng" => "Englisch", "fr" | "fra" | "fre" => "Französisch", "es" | "spa" => "Spanisch", "it" | "ita" => "Italienisch", "ja" | "jpn" => "Japanisch",
-        "tr" | "tur" => "Türkisch", "ru" | "rus" => "Russisch", "pl" | "pol" => "Polnisch", "nl" | "nld" | "dut" => "Niederländisch", "pt" | "por" => "Portugiesisch", "ko" | "kor" => "Koreanisch",
-        "zh" | "zho" | "chi" => "Chinesisch", "ar" | "ara" => "Arabisch", "sv" | "swe" => "Schwedisch", "da" | "dan" => "Dänisch", "cs" | "ces" | "cze" => "Tschechisch", "und" => "Unbekannt",
+        "de" | "deu" | "ger" => tr("German", "Deutsch"), "en" | "eng" => tr("English", "Englisch"), "fr" | "fra" | "fre" => tr("French", "Französisch"), "es" | "spa" => tr("Spanish", "Spanisch"), "it" | "ita" => tr("Italian", "Italienisch"), "ja" | "jpn" => tr("Japanese", "Japanisch"),
+        "tr" | "tur" => tr("Turkish", "Türkisch"), "ru" | "rus" => tr("Russian", "Russisch"), "pl" | "pol" => tr("Polish", "Polnisch"), "nl" | "nld" | "dut" => tr("Dutch", "Niederländisch"), "pt" | "por" => tr("Portuguese", "Portugiesisch"), "ko" | "kor" => tr("Korean", "Koreanisch"),
+        "zh" | "zho" | "chi" => tr("Chinese", "Chinesisch"), "ar" | "ara" => tr("Arabic", "Arabisch"), "sv" | "swe" => tr("Swedish", "Schwedisch"), "da" | "dan" => tr("Danish", "Dänisch"), "cs" | "ces" | "cze" => tr("Czech", "Tschechisch"), "und" => tr("Unknown", "Unbekannt"),
         _ => return code.to_owned(),
     }.into()
 }

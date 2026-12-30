@@ -1,5 +1,7 @@
 //! Der Player: gross, klein in der Ecke oder als kleines Fenster vor allen anderen.
 
+use crate::lang::tr;
+use crate::say;
 use crate::app::{App, View, clock, hour};
 use crate::theme::*;
 use eframe::egui::{self, Align2, Color32, CursorIcon, Id, Rect, Response, Sense, Ui, ViewportCommand, pos2, vec2};
@@ -63,7 +65,7 @@ impl App {
         let ctx = ui.ctx().clone();
         let Some(now) = self.now.clone() else { return };
         self.fade(ui, all, 130.0, 190.0);
-        if round(ui, all.min + vec2(34.0, 32.0), 38.0, Icon::Back, PAPER, false, "Weiterstöbern, der Film läuft klein weiter", "Esc").clicked() { self.show(View::Corner, &ctx) }
+        if round(ui, all.min + vec2(34.0, 32.0), 38.0, Icon::Back, PAPER, false, tr("Keep browsing, the movie continues small", "Weiterstöbern, der Film läuft klein weiter"), "Esc").clicked() { self.show(View::Corner, &ctx) }
         let mid = if now.sub.is_empty() { 32.0 } else { 23.0 };
         text(ui.painter(), all.min + vec2(66.0, mid), Align2::LEFT_CENTER, &now.name, 17.0, Medium, PAPER, all.width() - 240.0);
         text(ui.painter(), all.min + vec2(66.0, 43.0), Align2::LEFT_CENTER, &now.sub, 13.0, Regular, SOFT, all.width() - 240.0);
@@ -75,12 +77,12 @@ impl App {
         let mut x = all.left() + 42.0;
         let still = s.paused || s.ended;
         let Some(m) = &mut self.mpv else { return };
-        if round(ui, pos2(x, y), 42.0, if still { Icon::Play } else { Icon::Pause }, PAPER, false, if still { "Abspielen" } else { "Pause" }, "Leertaste").clicked() { m.toggle() }
+        if round(ui, pos2(x, y), 42.0, if still { Icon::Play } else { Icon::Pause }, PAPER, false, if still { tr("Play", "Abspielen") } else { "Pause" }, tr("Space", "Leertaste")).clicked() { m.toggle() }
         if now.live { x -= 80.0 } else {
-        if round(ui, pos2(x + 46.0, y), 38.0, Icon::Restart, SOFT, false, "10 Sekunden zurück", "Links").clicked() { m.skip(-10.0) }
-        if round(ui, pos2(x + 86.0, y), 38.0, Icon::Forward, SOFT, false, "10 Sekunden vor", "Rechts").clicked() { m.skip(10.0) }
+        if round(ui, pos2(x + 46.0, y), 38.0, Icon::Restart, SOFT, false, tr("Back 10 seconds", "10 Sekunden zurück"), tr("Left", "Links")).clicked() { m.skip(-10.0) }
+        if round(ui, pos2(x + 86.0, y), 38.0, Icon::Forward, SOFT, false, tr("Forward 10 seconds", "10 Sekunden vor"), tr("Right", "Rechts")).clicked() { m.skip(10.0) }
         }
-        if round(ui, pos2(x + 126.0, y), 38.0, if s.muted || s.volume < 0.5 { Icon::Mute } else { Icon::Volume }, SOFT, false, if s.muted { "Ton an" } else { "Ton aus" }, "M").clicked() { m.mute() }
+        if round(ui, pos2(x + 126.0, y), 38.0, if s.muted || s.volume < 0.5 { Icon::Mute } else { Icon::Volume }, SOFT, false, if s.muted { tr("Unmute", "Ton an") } else { tr("Mute", "Ton aus") }, "M").clicked() { m.mute() }
         x += 152.0;
         if all.width() > 700.0 {
             let v = if s.muted { 0.0 } else { s.volume / 100.0 };
@@ -90,16 +92,16 @@ impl App {
         if !now.live { text(ui.painter(), pos2(x, y), Align2::LEFT_CENTER, &format!("{}  /  {}", clock(s.position), clock(s.duration)), 13.0, Regular, SOFT, 160.0); }
 
         let mut right = all.right() - 42.0;
-        if round(ui, pos2(right, y), 38.0, if self.full { Icon::Small } else { Icon::Full }, SOFT, false, if self.full { "Vollbild verlassen" } else { "Vollbild" }, "F").clicked() { self.fullscreen(!self.full, &ctx) }
+        if round(ui, pos2(right, y), 38.0, if self.full { Icon::Small } else { Icon::Full }, SOFT, false, if self.full { tr("Leave full screen", "Vollbild verlassen") } else { tr("Full screen", "Vollbild") }, "F").clicked() { self.fullscreen(!self.full, &ctx) }
         right -= 42.0;
-        if round(ui, pos2(right, y), 38.0, Icon::Pin, SOFT, false, "Kleines Fenster vor allen anderen", "Strg+P").clicked() { self.show(View::Pinned, &ctx) }
+        if round(ui, pos2(right, y), 38.0, Icon::Pin, SOFT, false, tr("Small window on top of the others", "Kleines Fenster vor allen anderen"), tr("Ctrl+P", "Strg+P")).clicked() { self.show(View::Pinned, &ctx) }
         right -= 42.0;
-        let r = round(ui, pos2(right, y), 38.0, Icon::Texts, SOFT, false, "Ton, Untertitel und Tempo", "");
+        let r = round(ui, pos2(right, y), 38.0, Icon::Texts, SOFT, false, tr("Audio, subtitles and speed", "Ton, Untertitel und Tempo"), "");
         self.tracks(&r, s);
         right -= 42.0;
         let more = now.title.as_ref().and_then(|k| self.title(k)).is_some_and(|t| now.live || t.episodes.last().is_some_and(|e| e.key != now.key));
-        if more && round(ui, pos2(right, y), 38.0, Icon::Next, SOFT, false, if now.live { "Nächster Sender" } else { "Nächste Folge" }, "N").clicked() { self.next(1, &ctx); }
-        if (s.speed - 1.0).abs() > 0.01 { text(ui.painter(), pos2(right - if more { 28.0 } else { -14.0 }, y), Align2::RIGHT_CENTER, &format!("{:.2}×", s.speed).replace('.', ","), 13.0, Medium, PAPER, 60.0); }
+        if more && round(ui, pos2(right, y), 38.0, Icon::Next, SOFT, false, if now.live { tr("Next channel", "Nächster Sender") } else { tr("Next episode", "Nächste Folge") }, "N").clicked() { self.next(1, &ctx); }
+        if (s.speed - 1.0).abs() > 0.01 { text(ui.painter(), pos2(right - if more { 28.0 } else { -14.0 }, y), Align2::RIGHT_CENTER, &crate::lang::number(format!("{:.2}×", s.speed)), 13.0, Medium, PAPER, 60.0); }
     }
 
     fn tracks(&mut self, r: &Response, s: &crate::mpv::Status) {
@@ -112,16 +114,16 @@ impl App {
                     let r = ui.allocate_exact_size(vec2(260.0, 30.0), Sense::hover()).0;
                     text(ui.painter(), r.left_center() + vec2(11.0, 2.0), Align2::LEFT_CENTER, s, 12.5, Medium, FADED, 240.0);
                 };
-                head(ui, "Ton");
+                head(ui, tr("Audio", "Ton"));
                 for t in &s.audio { if entry(ui, &t.name, "", t.on) { m.audio(t.id) } }
-                if s.audio.is_empty() { entry(ui, "Keine Tonspur", "", false); }
-                head(ui, "Untertitel");
-                if entry(ui, "Aus", "", !s.texts.iter().any(|t| t.on)) { m.text(None) }
+                if s.audio.is_empty() { entry(ui, tr("No audio track", "Keine Tonspur"), "", false); }
+                head(ui, tr("Subtitles", "Untertitel"));
+                if entry(ui, tr("Off", "Aus"), "", !s.texts.iter().any(|t| t.on)) { m.text(None) }
                 for t in &s.texts { if entry(ui, &t.name, "", t.on) { m.text(Some(t.id)) } }
-                head(ui, "Tempo");
+                head(ui, tr("Speed", "Tempo"));
                 let speeds = [0.75, 1.0, 1.25, 1.5, 2.0];
                 let r = ui.allocate_exact_size(vec2(260.0, 40.0), Sense::hover()).0;
-                let names = speeds.map(|v| format!("{v}").replace('.', ","));
+                let names = speeds.map(|v| crate::lang::number(format!("{v}")));
                 if let (Some(i), _) = tabs(ui, r.min + vec2(8.0, 1.0), &names, speeds.iter().position(|v| (v - s.speed).abs() < 0.01).unwrap_or(99)) { m.speed(speeds[i]) }
             });
         });
@@ -155,8 +157,8 @@ impl App {
         ui.painter().rect_filled(all, 0.0, black(0.35));
         let still = s.paused || s.ended;
         if let Some(m) = &mut self.mpv && round(ui, all.center(), 54.0, if still { Icon::Play } else { Icon::Pause }, PAPER, true, "", "").clicked() { m.toggle() }
-        if round(ui, all.right_top() + vec2(-24.0, 24.0), 32.0, Icon::Close, PAPER, false, "Beenden", "").clicked() { return self.stop(&ctx) }
-        if round(ui, all.right_top() + vec2(-60.0, 24.0), 32.0, Icon::Full, PAPER, false, "Großes Fenster", "Strg+P").clicked() { return self.show(View::Big, &ctx) }
+        if round(ui, all.right_top() + vec2(-24.0, 24.0), 32.0, Icon::Close, PAPER, false, tr("Stop", "Beenden"), "").clicked() { return self.stop(&ctx) }
+        if round(ui, all.right_top() + vec2(-60.0, 24.0), 32.0, Icon::Full, PAPER, false, tr("Large window", "Großes Fenster"), tr("Ctrl+P", "Strg+P")).clicked() { return self.show(View::Big, &ctx) }
         if !self.now.as_ref().is_some_and(|n| n.live) { self.timeline(ui, Rect::from_min_max(pos2(all.left() + 14.0, all.bottom() - 30.0), pos2(all.right() - 14.0, all.bottom() - 8.0)), s); }
     }
 
@@ -179,7 +181,7 @@ impl App {
             let still = s.paused || s.ended;
             if let Some(m) = &mut self.mpv && round(&mut c, rect.center(), 48.0, if still { Icon::Play } else { Icon::Pause }, PAPER, true, "", "").clicked() { m.toggle() }
             if let Some(n) = &self.now { text(c.painter(), rect.min + vec2(14.0, 22.0), Align2::LEFT_CENTER, &n.name, 13.5, Medium, PAPER, w - 64.0); }
-            if round(&mut c, rect.right_top() + vec2(-22.0, 22.0), 30.0, Icon::Close, PAPER, false, "Beenden", "").clicked() { return self.stop(&ctx) }
+            if round(&mut c, rect.right_top() + vec2(-22.0, 22.0), 30.0, Icon::Close, PAPER, false, tr("Stop", "Beenden"), "").clicked() { return self.stop(&ctx) }
             c.set_opacity(1.0);
         }
         if s.duration > 0.0 && !self.now.as_ref().is_some_and(|n| n.live) { bar(c.painter(), Rect::from_min_max(rect.left_bottom() + vec2(12.0, -11.0), rect.right_bottom() - vec2(12.0, 8.0)), (s.position / s.duration) as f32) }
@@ -193,8 +195,8 @@ impl App {
         let list = self.programs_of(&t, ui.ctx());
         let Some(i) = list.iter().position(|p| (p.start..p.stop).contains(&time)) else { return };
         let (p, then) = (list[i].clone(), list.get(i + 1).cloned());
-        text(ui.painter(), rect.left_top() - vec2(0.0, 14.0), Align2::LEFT_CENTER, &format!("{} bis {}   {}", hour(p.start), hour(p.stop), p.title), 14.0, Medium, PAPER, rect.width() * 0.55);
-        if let Some(n) = then { text(ui.painter(), rect.right_top() - vec2(0.0, 14.0), Align2::RIGHT_CENTER, &format!("Ab {}   {}", hour(n.start), n.title), 13.0, Regular, SOFT, rect.width() * 0.4); }
+        text(ui.painter(), rect.left_top() - vec2(0.0, 14.0), Align2::LEFT_CENTER, &say!("{} to {}   {}", "{} bis {}   {}", hour(p.start), hour(p.stop), p.title), 14.0, Medium, PAPER, rect.width() * 0.55);
+        if let Some(n) = then { text(ui.painter(), rect.right_top() - vec2(0.0, 14.0), Align2::RIGHT_CENTER, &say!("From {}   {}", "Ab {}   {}", hour(n.start), n.title), 13.0, Regular, SOFT, rect.width() * 0.4); }
         bar(ui.painter(), Rect::from_center_size(rect.center(), vec2(rect.width(), 4.0)), (time - p.start) as f32 / (p.stop - p.start) as f32);
     }
 
@@ -205,17 +207,17 @@ impl App {
         let c = all.center();
         if let Some(n) = &self.now { text(ui.painter(), c - vec2(0.0, 58.0), Align2::CENTER_CENTER, &n.name, 15.0, Medium, DIM, all.width() - 40.0); }
         text(ui.painter(), c - vec2(0.0, 26.0), Align2::CENTER_CENTER, why, 21.0, Bold, PAPER, all.width() - 40.0);
-        if button(ui, c + vec2(-150.0, 10.0), "Noch einmal", Some(Icon::Restart), true).clicked() { return self.again(&ctx) }
-        if button(ui, c + vec2(14.0, 10.0), "Zurück", Some(Icon::Back), false).clicked() { return self.stop(&ctx) }
+        if button(ui, c + vec2(-150.0, 10.0), tr("Try again", "Noch einmal"), Some(Icon::Restart), true).clicked() { return self.again(&ctx) }
+        if button(ui, c + vec2(14.0, 10.0), tr("Back", "Zurück"), Some(Icon::Back), false).clicked() { return self.stop(&ctx) }
         if !self.full && self.view == View::Big { self.window_buttons(ui, all.right(), all.top() + 29.0) }
     }
 
     fn no_mpv(&mut self, ui: &mut Ui, all: Rect) {
         let c = all.center();
         self.grip(ui, all, "film");
-        text(ui.painter(), c - vec2(0.0, 50.0), Align2::CENTER_CENTER, "Zum Abspielen fehlt mpv", 22.0, Bold, PAPER, all.width() - 40.0);
-        lines(ui.painter(), c - vec2(0.0, 6.0), Align2::CENTER_CENTER, "Installiere das Paket mpv (unter Debian und Ubuntu libmpv2) und starte Scart neu.", 14.5, Regular, DIM, 400.0f32.min(all.width() - 40.0), 3, Some(21.0));
-        if button(ui, c + vec2(-46.0, 34.0), "Zurück", Some(Icon::Back), false).clicked() { self.now = None }
+        text(ui.painter(), c - vec2(0.0, 50.0), Align2::CENTER_CENTER, tr("mpv is needed for playback", "Zum Abspielen fehlt mpv"), 22.0, Bold, PAPER, all.width() - 40.0);
+        lines(ui.painter(), c - vec2(0.0, 6.0), Align2::CENTER_CENTER, tr("Install the mpv package (libmpv2 on Debian and Ubuntu) and restart Scart.", "Installiere das Paket mpv (unter Debian und Ubuntu libmpv2) und starte Scart neu."), 14.5, Regular, DIM, 400.0f32.min(all.width() - 40.0), 3, Some(21.0));
+        if button(ui, c + vec2(-46.0, 34.0), tr("Back", "Zurück"), Some(Icon::Back), false).clicked() { self.now = None }
         self.window_buttons(ui, all.right(), all.top() + 29.0);
     }
 }

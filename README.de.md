@@ -1,0 +1,60 @@
+# Scart Desktop
+
+[English](README.md)
+
+Filme, Serien und Live-TV an einem ruhigen Ort, für Linux. Die App für Fire TV ist [Scart](https://github.com/HeadSwitch/scart).
+
+![Startseite mit Beispielen und den Folgen einer Serie an der Seite](docs/start.png)
+
+Geschrieben in Rust, gedacht für Maus und Tastatur. Merkt sich, wo man war. Ohne eigene Quelle zeigt die App Beispiele. Getestet unter Linux
+mit X11 und Wayland. Zum Abspielen braucht es `libmpv` (Paket `mpv`, unter Debian und Ubuntu `libmpv2`).
+
+## Quellen
+
+- **Ordner** auf dem Rechner. Filme und Serien erkennt Scart am Dateinamen.
+- **Xtream**: Filme, Serien und Live-TV mit Programm, vergangene Sendungen zum Nachholen, wenn der Anbieter sie aufhebt.
+- **TorBox, Real-Debrid, AllDebrid, Premiumize** und jeder andere Speicher mit **WebDAV**. Scart zeigt, was im eigenen Konto liegt, und sucht
+  oder prüft dort nichts.
+- **Bilder von TMDB** mit eigenem Schlüssel, freiwillig.
+
+Verbindungen gehen nur zu den Quellen, die man selbst einträgt, zu den Bildadressen, die diese nennen, und zu TMDB, falls eingeschaltet.
+Passwörter liegen im Schlüsselbund des Systems. Gibt es keinen, kommen sie in `~/.config/scart/zugang.json`, lesbar nur für den eigenen
+Benutzer. Leitet ein Speicher auf einen anderen Rechner um, bekommt der die Zugangsdaten nicht zu sehen.
+
+| Was | Wie |
+|---|---|
+| Suchen | einfach lostippen oder Strg+K |
+| Details | Klick, abspielen mit Doppelklick oder Enter |
+| Mehrere wählen | Strg oder Umschalt und Klick, Strg+A |
+| Gesehen, Favorit, rückgängig | Strg+G, Strg+D, Strg+Z |
+| Bilder größer oder kleiner | Strg und Mausrad |
+| Weiterstöbern, der Film läuft klein weiter | Esc |
+| Nächste und vorige Folge, nächster und voriger Sender | N und P, Bild hoch und runter |
+| Kleines Fenster vor allen anderen | Strg+P (unter Wayland entscheidet der Desktop, ob es vorn bleibt) |
+
+Alle Tasten zeigt F1. `scart --install` legt einen Eintrag im Startmenü an.
+
+Die App spricht Englisch und Deutsch. Sie richtet sich nach dem System, umschalten geht links unten.
+
+## Bauen
+
+- `cargo run --release` für den eigenen Rechner, `cargo test` für die Tests
+- `./build.sh` baut in einem alten Debian, damit die Datei auf vielen Distributionen läuft (braucht Docker)
+
+| Datei | Inhalt |
+|---|---|
+| `library.rs` | Ordner lesen, Dateinamen verstehen (Regeln wie in der App für Fire TV), Verlauf merken |
+| `mpv.rs` | Anbindung an libmpv, Bild über OpenGL |
+| `cloud.rs`, `xtream.rs`, `tmdb.rs` | Zugriff auf die Quellen und auf TMDB |
+| `sources.rs` | Quellen verbinden, einlesen, zwischenspeichern |
+| `secret.rs` | Passwörter im Schlüsselbund |
+| `app.rs` | Zustand, Tasten, Abspielen |
+| `browse.rs`, `channels.rs`, `connect.rs`, `panel.rs`, `palette.rs`, `player.rs` | Oberfläche |
+| `lang.rs` | Englisch und Deutsch |
+| `system.rs` | Medientasten, Bildschirmschoner, Startmenü |
+
+Einstellungen und Verlauf liegen in `~/.config/scart/stand.json`, Bilder und eingelesene Quellen in `~/.cache/scart`.
+
+## Lizenz
+
+GPL-3.0, siehe [LICENSE](LICENSE). Die Schrift Roboto steht unter der Apache-Lizenz 2.0, mpv wird vom System benutzt und liegt nicht bei.

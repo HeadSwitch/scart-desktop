@@ -1,5 +1,7 @@
 //! Das Fenster, in dem man Quellen verbindet.
 
+use crate::lang::tr;
+use crate::say;
 use crate::app::App;
 use crate::cloud::Service;
 use crate::theme::*;
@@ -27,7 +29,9 @@ impl Dialog {
     }
 }
 
-const PICTURES: &str = "Mit einem kostenlosen Schlüssel von themoviedb.org zeigt Scart Poster, große Bilder und Beschreibungen. TMDB sieht dann, welche Titel du ansiehst, und deine IP-Adresse.";
+fn pictures() -> &'static str {
+    tr("With a free key from themoviedb.org, Scart shows posters, large pictures and descriptions. TMDB then sees which titles you look at and your IP address.", "Mit einem kostenlosen Schlüssel von themoviedb.org zeigt Scart Poster, große Bilder und Beschreibungen. TMDB sieht dann, welche Titel du ansiehst, und deine IP-Adresse.")
+}
 
 fn field(ui: &mut Ui, at: egui::Pos2, w: f32, label: &str, hint: &str, secret: bool, value: &mut String) -> egui::Response {
     text(ui.painter(), at, Align2::LEFT_TOP, label, 12.5, Medium, DIM, w);
@@ -59,7 +63,7 @@ impl App {
             ui.interact(rect, Id::unique("verbinden-grund"), Sense::click());
             let left = Rect::from_min_size(rect.min, vec2(side, size.y));
             ui.painter().rect_filled(left, egui::CornerRadius { nw: 16, sw: 16, ..Default::default() }, black(0.25));
-            text(ui.painter(), left.min + vec2(24.0, 26.0), Align2::LEFT_TOP, "Quellen", 18.0, Bold, PAPER, 180.0);
+            text(ui.painter(), left.min + vec2(24.0, 26.0), Align2::LEFT_TOP, tr("Sources", "Quellen"), 18.0, Bold, PAPER, 180.0);
 
             let mut y = left.top() + 66.0;
             let row = |ui: &mut Ui, y: f32, ic: Icon, name: &str, on: bool, linked: bool| {
@@ -72,27 +76,27 @@ impl App {
                 i.clicked() && !d.busy
             };
             let mut next = None;
-            if row(ui, y, Icon::Folder, "Ordner auf dem PC", false, false) { folder = true }
+            if row(ui, y, Icon::Folder, tr("Folder on this PC", "Ordner auf dem PC"), false, false) { folder = true }
             y += 50.0;
             for s in Service::ALL {
                 let linked = self.store.accounts.iter().any(|a| a.service == s);
                 let ic = match s { Service::Xtream => Icon::Live, Service::WebDav => Icon::Folder, _ => Icon::Cloud };
-                if row(ui, y, ic, if s == Service::WebDav { "NAS und WebDAV" } else { s.label() }, d.page == Page::Service(s), linked) { next = Some(Page::Service(s)) }
+                if row(ui, y, ic, if s == Service::WebDav { tr("NAS and WebDAV", "NAS und WebDAV") } else { s.label() }, d.page == Page::Service(s), linked) { next = Some(Page::Service(s)) }
                 y += 40.0;
             }
-            if row(ui, y + 10.0, Icon::Picture, "Bilder von TMDB", d.page == Page::Pictures, self.store.tmdb) { next = Some(Page::Pictures) }
+            if row(ui, y + 10.0, Icon::Picture, tr("Pictures from TMDB", "Bilder von TMDB"), d.page == Page::Pictures, self.store.tmdb) { next = Some(Page::Pictures) }
             if let Some(p) = next { d = Dialog::new(p) }
 
             let x = left.right() + 32.0;
             let w = rect.right() - x - 32.0;
             let (name, help, page) = match d.page {
-                Page::Service(s) => (if s == Service::WebDav { "NAS und WebDAV" } else { s.label() }, s.help(), s.page()),
-                Page::Pictures => ("Bilder von TMDB", PICTURES, Some("https://www.themoviedb.org/settings/api")),
+                Page::Service(s) => (if s == Service::WebDav { tr("NAS and WebDAV", "NAS und WebDAV") } else { s.label() }, s.help(), s.page()),
+                Page::Pictures => (tr("Pictures from TMDB", "Bilder von TMDB"), pictures(), Some("https://www.themoviedb.org/settings/api")),
             };
             text(ui.painter(), pos2(x, rect.top() + 28.0), Align2::LEFT_TOP, name, 22.0, Bold, PAPER, w - 40.0);
             let mut y = lines(ui.painter(), pos2(x, rect.top() + 64.0), Align2::LEFT_TOP, help, 14.0, Regular, SOFT, w, 5, Some(21.0)).bottom() + 14.0;
             if let Some(url) = page {
-                let label = format!("{} öffnen", url.split('/').nth(2).unwrap_or("").trim_start_matches("www."));
+                let label = say!("Open {}", "{} öffnen", url.split('/').nth(2).unwrap_or("").trim_start_matches("www."));
                 let tw = width(ui.painter(), &label, 13.5, Medium);
                 let r = ui.interact(Rect::from_min_size(pos2(x, y), vec2(tw, 20.0)), ui.scope_id().with("seite"), Sense::click()).on_hover_cursor(CursorIcon::PointingHand);
                 let t = text(ui.painter(), r.rect.left_center(), Align2::LEFT_CENTER, &label, 13.5, Medium, if r.hovered() { PAPER } else { SOFT }, w);
@@ -106,8 +110,8 @@ impl App {
             match d.page {
                 Page::Service(s) => {
                     if s.address().is_none() {
-                        let hint = if s == Service::Xtream { "http://anbieter.beispiel:8080" } else { "https://nas.beispiel.de/dav" };
-                        first = Some(field(&mut c, pos2(x, y), w, "Adresse", hint, false, &mut d.server));
+                        let hint = if s == Service::Xtream { tr("http://provider.example:8080", "http://anbieter.beispiel:8080") } else { tr("https://nas.example.com/dav", "https://nas.beispiel.de/dav") };
+                        first = Some(field(&mut c, pos2(x, y), w, tr("Address", "Adresse"), hint, false, &mut d.server));
                         y += 74.0;
                     }
                     let (user, pass) = s.fields();
@@ -116,7 +120,7 @@ impl App {
                     if let Some(p) = pass { field(&mut c, pos2(x + half + 14.0, y), half, p, "", true, &mut d.pass); }
                     first = first.or(Some(u));
                 }
-                Page::Pictures => first = Some(field(&mut c, pos2(x, y), w, "API-Schlüssel oder Lesetoken", if self.store.tmdb { "Ein Schlüssel ist gespeichert" } else { "" }, true, &mut d.user)),
+                Page::Pictures => first = Some(field(&mut c, pos2(x, y), w, tr("API key or read token", "API-Schlüssel oder Lesetoken"), if self.store.tmdb { tr("A key is saved", "Ein Schlüssel ist gespeichert") } else { "" }, true, &mut d.user)),
             }
             if d.fresh && let Some(f) = first {
                 f.request_focus();
@@ -124,21 +128,21 @@ impl App {
             }
             y += 78.0;
             let off = d.page == Page::Pictures && self.store.tmdb && d.user.trim().is_empty();
-            let b = button(&mut c, pos2(x, y), if d.busy { "Wird geprüft" } else if off { "Ausschalten" } else { "Verbinden" }, None, true);
+            let b = button(&mut c, pos2(x, y), if d.busy { tr("Checking", "Wird geprüft") } else if off { tr("Turn off", "Ausschalten") } else { tr("Connect", "Verbinden") }, None, true);
             if d.busy { c.put(Rect::from_center_size(b.rect.right_center() + vec2(24.0, 0.0), vec2(18.0, 18.0)), egui::Spinner::new().size(18.0).color(SOFT)); }
             if (b.clicked() || enter) && !d.busy {
                 d.error = None;
                 d.busy = true;
                 match d.page {
                     Page::Service(s) => if let Err(e) = self.join(s, &d.server, &d.user, &d.pass, ctx) { d.busy = false; d.error = Some(e) },
-                    Page::Pictures if d.user.trim().is_empty() && !self.store.tmdb => { d.busy = false; d.error = Some("Bitte den Schlüssel angeben.".into()) }
+                    Page::Pictures if d.user.trim().is_empty() && !self.store.tmdb => { d.busy = false; d.error = Some(tr("Please enter the key.", "Bitte den Schlüssel angeben.").into()) }
                     Page::Pictures => self.join_tmdb(&d.user, ctx),
                 }
             }
             let open = matches!(d.page, Page::Service(_)) && d.server.trim().to_lowercase().starts_with("http://");
-            let note = d.error.as_deref().or(open.then_some("Ohne HTTPS geht dein Passwort unverschlüsselt durchs Netz. Zu Hause ist das meist vertretbar, übers Internet nicht."));
+            let note = d.error.as_deref().or(open.then_some(tr("Without HTTPS your password travels unencrypted. That is usually fine at home, but not over the internet.", "Ohne HTTPS geht dein Passwort unverschlüsselt durchs Netz. Zu Hause ist das meist vertretbar, übers Internet nicht.")));
             if let Some(n) = note { lines(c.painter(), pos2(x, y + 50.0), Align2::LEFT_TOP, n, 13.5, if d.error.is_some() { Medium } else { Regular }, if d.error.is_some() { PAPER } else { DIM }, w, 3, Some(19.0)); }
-            if round(&mut c, rect.right_top() + vec2(-28.0, 30.0), 32.0, Icon::Close, DIM, false, "Schließen", "Esc").clicked() && !d.busy { close = true }
+            if round(&mut c, rect.right_top() + vec2(-28.0, 30.0), 32.0, Icon::Close, DIM, false, tr("Close", "Schließen"), "Esc").clicked() && !d.busy { close = true }
         });
         if folder { self.ask_folder(ctx) } else if !close { self.dialog = Some(d) }
     }

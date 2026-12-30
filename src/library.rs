@@ -1,5 +1,7 @@
 //! Was es zu sehen gibt und was man davon schon gesehen hat.
 
+use crate::lang::{german, number, tr};
+use crate::say;
 use crate::cloud::{Account, Found};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -127,7 +129,7 @@ impl Title {
 
     pub fn length(&self) -> String {
         if self.series() {
-            return match self.seasons().len() { 0 => String::new(), 1 => "1 Staffel".into(), n => format!("{n} Staffeln") };
+            return match self.seasons().len() { 0 => String::new(), 1 => tr("1 season", "1 Staffel").into(), n => say!("{n} seasons", "{n} Staffeln") };
         }
         if self.minutes == 0 { String::new() } else { minutes(self.minutes) }
     }
@@ -139,7 +141,7 @@ impl Title {
 }
 
 pub fn minutes(m: u32) -> String {
-    if m >= 60 { format!("{} Std. {} Min.", m / 60, m % 60) } else { format!("{m} Min.") }
+    if m >= 60 { say!("{} h {} min", "{} Std. {} Min.", m / 60, m % 60) } else { say!("{m} min", "{m} Min.") }
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
@@ -176,6 +178,8 @@ pub struct Store {
     pub examples: bool,
     /// Ob Bilder von TMDB kommen. Der Schluessel liegt im Schluesselbund.
     pub tmdb: bool,
+    /// "en" oder "de", leer gilt die Sprache des Systems.
+    pub language: Option<String>,
 }
 
 impl Default for Store {
@@ -196,6 +200,7 @@ impl Default for Store {
             window: [1320.0, 860.0],
             examples: true,
             tmdb: false,
+            language: None,
         }
     }
 }
@@ -266,10 +271,10 @@ impl Store {
 
     pub fn note(&self, t: &Title) -> String {
         if t.series() {
-            return self.current(t).map_or(t.year.map_or(String::new(), |y| y.to_string()), |e| format!("Staffel {}, Folge {}", e.season, e.number));
+            return self.current(t).map_or(t.year.map_or(String::new(), |y| y.to_string()), |e| say!("Season {}, episode {}", "Staffel {}, Folge {}", e.season, e.number));
         }
         match self.open(&t.key) {
-            Some(p) => format!("Noch {}", minutes((((p.duration - p.position) / 60.0) as u32).max(1))),
+            Some(p) => say!("{} left", "Noch {}", minutes((((p.duration - p.position) / 60.0) as u32).max(1))),
             None => t.year.map_or(String::new(), |y| y.to_string()),
         }
     }
@@ -291,19 +296,19 @@ impl Store {
 #[derive(Deserialize)]
 struct Demo {
     titles: Vec<DemoTitle>,
-    episodes: Vec<(String, u32)>,
+    episodes: Vec<(String, String, u32)>,
 }
 
 #[derive(Deserialize)]
 struct DemoTitle {
     key: String,
-    name: String,
+    name: [String; 2],
     year: i32,
-    genre: String,
+    genre: [String; 2],
     minutes: u32,
-    plot: String,
+    plot: [String; 2],
     wide: String,
-    poster: String,
+    poster: [String; 2],
     seasons: u32,
 }
 
@@ -311,12 +316,14 @@ struct DemoTitle {
 pub fn examples() -> Vec<Title> {
     let demo: Demo = serde_json::from_str(include_str!("../assets/demo.json")).expect("Beispiele");
     let count = demo.titles.len();
+    // Jeweils erst Englisch, dann Deutsch.
+    let own = |[en, de]: [String; 2]| if german() { de } else { en };
     demo.titles.into_iter().enumerate().map(|(i, t)| Title {
-        episodes: (1..=t.seasons).flat_map(|s| demo.episodes.iter().enumerate().map(move |(n, e)| (s, n as u32 + 1, e))).map(|(season, number, (name, _))| Episode {
-            key: format!("{}-{season}-{number}", t.key), season, number, name: if season == 1 { name.clone() } else { String::new() }, media: None,
+        episodes: (1..=t.seasons).flat_map(|s| demo.episodes.iter().enumerate().map(move |(n, e)| (s, n as u32 + 1, e))).map(|(season, number, (en, de, _))| Episode {
+            key: format!("{}-{season}-{number}", t.key), season, number, name: if season == 1 { if german() { de.clone() } else { en.clone() } } else { String::new() }, media: None,
         }).collect(),
-        year: Some(t.year), genre: t.genre, minutes: t.minutes, plot: t.plot, wide: Pic::Demo(t.wide), poster: Some(Pic::Demo(t.poster)), added: (count - i) as i64,
-        ..Title::new(t.key, if t.seasons > 0 { Kind::Series } else { Kind::Movie }, t.name, Home::Demo)
+        year: Some(t.year), genre: own(t.genre), minutes: t.minutes, plot: own(t.plot), wide: Pic::Demo(t.wide), poster: Some(Pic::Demo(own(t.poster))), added: (count - i) as i64,
+        ..Title::new(t.key, if t.seasons > 0 { Kind::Series } else { Kind::Movie }, own(t.name), Home::Demo)
     }).collect()
 }
 
@@ -453,18 +460,20 @@ fn version(path: &str, size: u64) -> (String, u8) {
 /// Dasselbe aus einzelnen Woertern in Kleinbuchstaben.
 pub fn marks(words: &[String], size: u64) -> (String, u8) {
     let has = |all: &[&str]| words.iter().any(|w| all.contains(&w.as_str()));
-    let (quality, rank) = if has(&["cam", "hdcam", "hdts"]) { ("Kinomitschnitt", 6) } else if has(&["2160p", "4k", "uhd", "8k"]) { ("4K", 0) } else if has(&["1080p", "1080i", "fhd"]) { ("1080p", 1) }
+    let (quality, rank) = if has(&["cam", "hdcam", "hdts"]) { (tr("Cam", "Kinomitschnitt"), 6) } else if has(&["2160p", "4k", "uhd", "8k"]) { ("4K", 0) } else if has(&["1080p", "1080i", "fhd"]) { ("1080p", 1) }
         else if has(&["720p", "hd"]) { ("720p", 3) } else if has(&["480p", "576p", "sd", "dvdrip"]) { ("SD", 4) } else { ("", 2) };
     let hdr = if has(&["hdr", "hdr10", "hdr10+", "dv"]) { "HDR" } else { "" };
-    let (language, other) = if has(&["german", "deutsch", "de", "ger", "at", "ch"]) { ("Deutsch", 0) } else if has(&["multi", "dual", "dl"]) { ("Mehrsprachig", 0) }
-        else if has(&["english", "en", "eng", "us", "uk"]) { ("Englisch", 1) } else if has(&["fr"]) { ("Französisch", 1) } else if has(&["it"]) { ("Italienisch", 1) } else if has(&["es"]) { ("Spanisch", 1) }
-        else if has(&["tr"]) { ("Türkisch", 1) } else if has(&["pl"]) { ("Polnisch", 1) } else if has(&["ru"]) { ("Russisch", 1) } else { ("", 0) };
+    // Die eigene Sprache zuerst, dann mehrsprachige.
+    let (mine, foreign) = if german() { (0, 1) } else { (1, 0) };
+    let (language, other) = if has(&["german", "deutsch", "de", "ger", "at", "ch"]) { (tr("German", "Deutsch"), mine) } else if has(&["multi", "dual", "dl"]) { (tr("Multi-language", "Mehrsprachig"), 0) }
+        else if has(&["english", "en", "eng", "us", "uk"]) { (tr("English", "Englisch"), foreign) } else if has(&["fr"]) { (tr("French", "Französisch"), 1) } else if has(&["it"]) { (tr("Italian", "Italienisch"), 1) } else if has(&["es"]) { (tr("Spanish", "Spanisch"), 1) }
+        else if has(&["tr"]) { (tr("Turkish", "Türkisch"), 1) } else if has(&["pl"]) { (tr("Polish", "Polnisch"), 1) } else if has(&["ru"]) { (tr("Russian", "Russisch"), 1) } else { ("", 0) };
     let label = [quality, hdr, language].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ");
     (if label.is_empty() { if size > 0 { bytes(size) } else { "Original".into() } } else { label }, rank + other * 10)
 }
 
 pub fn bytes(n: u64) -> String {
-    if n >= 1_000_000_000 { format!("{:.1} GB", n as f64 / 1e9).replace('.', ",") } else { format!("{} MB", (n / 1_000_000).max(1)) }
+    if n >= 1_000_000_000 { number(format!("{:.1} GB", n as f64 / 1e9)) } else { format!("{} MB", (n / 1_000_000).max(1)) }
 }
 
 /// Sortiert die Fassungen und macht gleiche Beschriftungen unterscheidbar.

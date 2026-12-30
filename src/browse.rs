@@ -1,5 +1,6 @@
 //! Seitenleiste, Startseite, Raster und Liste.
 
+use crate::lang::tr;
 use crate::app::{App, Place, Sort};
 use crate::area;
 use crate::connect::{Dialog, Page};
@@ -75,18 +76,18 @@ impl App {
         let logo = if slim { Rect::from_center_size(pos2(rect.center().x, 30.0), vec2(44.0, 19.0)) } else { Rect::from_min_size(rect.min + vec2(20.0, 14.0), vec2(74.0, 32.0)) };
         plug(ui, logo);
         let mut y = rect.top() + TOP + 8.0;
-        for (p, name, key) in [(Place::Start, "Start", "Strg+1"), (Place::Movies, "Filme", "Strg+2"), (Place::Series, "Serien", "Strg+3"), (Place::Live, "Live-TV", "Strg+4"), (Place::Favorites, "Favoriten", "Strg+5")] {
+        for (p, name, key) in [(Place::Start, tr("Home", "Start"), tr("Ctrl+1", "Strg+1")), (Place::Movies, tr("Movies", "Filme"), tr("Ctrl+2", "Strg+2")), (Place::Series, tr("Series", "Serien"), tr("Ctrl+3", "Strg+3")), (Place::Live, tr("Live TV", "Live-TV"), tr("Ctrl+4", "Strg+4")), (Place::Favorites, tr("Favorites", "Favoriten"), tr("Ctrl+5", "Strg+5"))] {
             if p == Place::Live && !self.has_live() { continue }
             if self.side_row(ui, rect, y, App::icon(p), name, key, self.place == p, slim).clicked() { self.go(p) }
             y += 40.0;
         }
         y += 18.0;
         if slim { line(ui.painter(), pos2(rect.left() + 18.0, y - 9.0), pos2(rect.right() - 18.0, y - 9.0)) } else {
-            text(ui.painter(), pos2(rect.left() + 22.0, y + 12.0), Align2::LEFT_CENTER, "Deine Quellen", 12.5, Medium, FADED, 150.0);
+            text(ui.painter(), pos2(rect.left() + 22.0, y + 12.0), Align2::LEFT_CENTER, tr("Your sources", "Deine Quellen"), 12.5, Medium, FADED, 150.0);
             y += 30.0;
         }
         // Der Rest rollt, falls viele Quellen verbunden sind.
-        let part = Rect::from_min_max(pos2(rect.left(), y), pos2(rect.right(), rect.bottom() - 100.0));
+        let part = Rect::from_min_max(pos2(rect.left(), y), pos2(rect.right(), rect.bottom() - 140.0));
         ScrollArea::vertical().id_salt("quellen").auto_shrink(false).show(&mut area(ui, part, "quellen"), |ui| {
             let mut y = ui.max_rect().top();
             let mut gone = None;
@@ -98,9 +99,9 @@ impl App {
                 if state.running { ui.put(Rect::from_center_size(dot, vec2(12.0, 12.0)), egui::Spinner::new().size(12.0).color(DIM)); } else if state.failed { text(ui.painter(), dot, Align2::CENTER_CENTER, "!", 14.0, Bold, PAPER, 10.0); }
                 if r.clicked() { self.go(Place::Cloud(i)) }
                 context(&r, |ui| {
-                    if entry(ui, "Neu einlesen", "", false) { let ctx = ui.ctx().clone(); self.refresh(&a.id, &ctx) }
-                    if entry(ui, "Neu anmelden", "", false) { self.dialog = Some(Dialog::new(Page::Service(a.service))) }
-                    if entry(ui, "Zugang entfernen", "", false) { gone = Some(a.id.clone()) }
+                    if entry(ui, tr("Read again", "Neu einlesen"), "", false) { let ctx = ui.ctx().clone(); self.refresh(&a.id, &ctx) }
+                    if entry(ui, tr("Sign in again", "Neu anmelden"), "", false) { self.dialog = Some(Dialog::new(Page::Service(a.service))) }
+                    if entry(ui, tr("Remove access", "Zugang entfernen"), "", false) { gone = Some(a.id.clone()) }
                 });
                 y += 40.0;
             }
@@ -111,18 +112,20 @@ impl App {
                 let r = self.side_row(ui, rect, y, Icon::Folder, &name, &f.to_string_lossy(), self.place == Place::Folder(i), slim);
                 if r.clicked() { self.go(Place::Folder(i)) }
                 context(&r, |ui| {
-                    if entry(ui, "Neu einlesen", "", false) { self.add_folder(f.clone(), ui.ctx()) }
-                    if entry(ui, "Im Dateimanager zeigen", "", false) { reveal(f) }
-                    if entry(ui, "Aus Scart entfernen", "", false) { gone = Some(i) }
+                    if entry(ui, tr("Read again", "Neu einlesen"), "", false) { self.add_folder(f.clone(), ui.ctx()) }
+                    if entry(ui, tr("Show in file manager", "Im Dateimanager zeigen"), "", false) { reveal(f) }
+                    if entry(ui, tr("Remove from Scart", "Aus Scart entfernen"), "", false) { gone = Some(i) }
                 });
                 y += 40.0;
             }
             if let Some(i) = gone { self.remove_folder(i) }
-            if self.side_row(ui, rect, y, Icon::Plus, "Quelle hinzufügen", "Xtream, Debrid, NAS oder Ordner", false, slim).clicked() { self.dialog = Some(Dialog::new(Page::Service(Service::RealDebrid))) }
+            if self.side_row(ui, rect, y, Icon::Plus, tr("Add a source", "Quelle hinzufügen"), tr("Xtream, debrid, NAS or folder", "Xtream, Debrid, NAS oder Ordner"), false, slim).clicked() { self.dialog = Some(Dialog::new(Page::Service(Service::RealDebrid))) }
             ui.allocate_rect(Rect::from_min_size(part.min, vec2(part.width(), y + 40.0 - ui.max_rect().top())), Sense::hover());
         });
-        if self.side_row(ui, rect, rect.bottom() - 92.0, Icon::Play, "Video öffnen", "Strg+O", false, slim).clicked() { self.ask_video(ui.ctx()) }
-        if self.side_row(ui, rect, rect.bottom() - 52.0, Icon::Keys, "Tasten", "F1", false, slim).clicked() { self.help = true }
+        let r = self.side_row(ui, rect, rect.bottom() - 132.0, Icon::Globe, tr("English", "Deutsch"), tr("Language", "Sprache"), false, slim);
+        dropdown(&r, |ui| for (code, name) in [("en", "English"), ("de", "Deutsch")] { if entry(ui, name, "", crate::lang::german() == (code == "de")) { self.speak(code, &ui.ctx().clone()) } });
+        if self.side_row(ui, rect, rect.bottom() - 92.0, Icon::Play, tr("Open video", "Video öffnen"), tr("Ctrl+O", "Strg+O"), false, slim).clicked() { self.ask_video(ui.ctx()) }
+        if self.side_row(ui, rect, rect.bottom() - 52.0, Icon::Keys, tr("Shortcuts", "Tasten"), "F1", false, slim).clicked() { self.help = true }
     }
 
     fn side_row(&self, ui: &mut Ui, side: Rect, y: f32, ic: Icon, name: &str, key: &str, on: bool, slim: bool) -> Response {
@@ -144,8 +147,8 @@ impl App {
         let r = ui.interact(pill, ui.scope_id().with("suche"), Sense::click()).on_hover_cursor(CursorIcon::Text);
         ui.painter().rect_filled(pill, 18.0, white(if r.hovered() { 0.11 } else { 0.07 }));
         icon(ui, Icon::Search, pill.left_center() + vec2(20.0, 0.0), 16.0, DIM);
-        text(ui.painter(), pill.left_center() + vec2(38.0, 0.0), Align2::LEFT_CENTER, "Suchen: einfach lostippen", 13.5, Regular, DIM, pill.width() - 100.0);
-        if pill.width() > 260.0 { text(ui.painter(), pill.right_center() - vec2(16.0, 0.0), Align2::RIGHT_CENTER, "Strg+K", 12.0, Regular, FADED, 60.0); }
+        text(ui.painter(), pill.left_center() + vec2(38.0, 0.0), Align2::LEFT_CENTER, tr("Search: just start typing", "Suchen: einfach lostippen"), 13.5, Regular, DIM, pill.width() - 100.0);
+        if pill.width() > 260.0 { text(ui.painter(), pill.right_center() - vec2(16.0, 0.0), Align2::RIGHT_CENTER, tr("Ctrl+K", "Strg+K"), 12.0, Regular, FADED, 60.0); }
         if r.clicked() { self.search("", ui.ctx()) }
         if buttons { self.window_buttons(ui, rect.right(), rect.top() + 29.0) }
     }
@@ -171,8 +174,8 @@ impl App {
         if self.store.examples {
             let r = Rect::from_min_size(pos2(x, y), vec2(w, 52.0));
             ui.painter().rect_filled(r, 12.0, white(0.055));
-            let (s, bw) = ("Quelle hinzufügen", width(ui.painter(), "Quelle hinzufügen", 14.0, Medium) + 54.0);
-            text(ui.painter(), r.left_center() + vec2(18.0, 0.0), Align2::LEFT_CENTER, "Das hier sind Beispiele. Verbinde Xtream, einen Debrid-Dienst, dein NAS oder einen Ordner.", 13.5, Regular, SOFT, w - bw - 44.0);
+            let (s, bw) = (tr("Add a source", "Quelle hinzufügen"), width(ui.painter(), tr("Add a source", "Quelle hinzufügen"), 14.0, Medium) + 54.0);
+            text(ui.painter(), r.left_center() + vec2(18.0, 0.0), Align2::LEFT_CENTER, tr("These are examples. Connect Xtream, a debrid service, your NAS or a folder.", "Das hier sind Beispiele. Verbinde Xtream, einen Debrid-Dienst, dein NAS oder einen Ordner."), 13.5, Regular, SOFT, w - bw - 44.0);
             if button(ui, r.right_top() + vec2(-bw - 8.0, 8.0), s, Some(Icon::Plus), false).clicked() { self.dialog = Some(Dialog::new(Page::Service(Service::RealDebrid))) }
             y += 72.0;
         }
@@ -185,14 +188,14 @@ impl App {
         self.paint_title(ui, &first, true, lead, 14.0);
         ui.painter().add(egui::epaint::RectShape::filled(Rect::from_min_max(pos2(lead.left(), lead.top() + lead.height() * 0.35), lead.max), egui::CornerRadius { sw: 14, se: 14, ..Default::default() }, Color32::WHITE).with_texture(self.shade.id(), Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0))));
         text(ui.painter(), lead.left_bottom() + vec2(24.0, -76.0), Align2::LEFT_BOTTOM, &first.name, 32.0, Bold, PAPER, lead.width() - 48.0);
-        let b = button(ui, lead.left_bottom() + vec2(24.0, -60.0), "Fortsetzen", Some(Icon::Play), true);
+        let b = button(ui, lead.left_bottom() + vec2(24.0, -60.0), tr("Resume", "Fortsetzen"), Some(Icon::Play), true);
         let n = text(ui.painter(), pos2(b.rect.right() + 16.0, b.rect.center().y), Align2::LEFT_CENTER, &self.store.note(&first), 13.0, Medium, SOFT, 200.0);
         if let Some(p) = self.store.going(&first) && lead.right() - n.right() > 80.0 { bar(ui.painter(), Rect::from_min_max(pos2(n.right() + 16.0, n.center().y - 1.5), pos2(lead.right() - 24.0, n.center().y + 1.5)), p.fraction()) }
         self.menu(ui, &r, &first);
         if b.clicked() || r.double_clicked() { self.play(&first.key, false, ui.ctx()) } else if r.clicked() { self.pick(ui, &first.key, false) }
         if side > 0.0 {
             let sx = lead.right() + 24.0;
-            text(ui.painter(), pos2(sx + 8.0, y + 2.0), Align2::LEFT_TOP, "Weiterschauen", 16.0, Medium, PAPER, side);
+            text(ui.painter(), pos2(sx + 8.0, y + 2.0), Align2::LEFT_TOP, tr("Continue watching", "Weiterschauen"), 16.0, Medium, PAPER, side);
             let rows = (((lead.height() - 32.0) / 76.0) as usize).max(1);
             for (i, t) in going.iter().skip(1).take(rows).enumerate() {
                 let row = Rect::from_min_size(pos2(sx, y + 32.0 + i as f32 * 76.0), vec2(side, 72.0));
@@ -219,25 +222,25 @@ impl App {
 
     fn toolbar(&mut self, ui: &mut Ui, x: f32, y: f32, w: f32, count: usize) -> f32 {
         let c = y + 17.0;
-        let name = match self.place { Place::Start => "Alles".into(), Place::Movies => "Filme".into(), Place::Series => "Serien".into(), Place::Live => "Live-TV".into(), Place::Favorites => "Favoriten".into(), Place::Cloud(i) => self.store.accounts.get(i).map_or(String::new(), |a| a.name()), Place::Folder(i) => self.store.folders.get(i).and_then(|f| f.file_name()).map_or("Ordner".into(), |n| n.to_string_lossy().into_owned()) };
+        let name = match self.place { Place::Start => tr("Everything", "Alles").into(), Place::Movies => tr("Movies", "Filme").into(), Place::Series => tr("Series", "Serien").into(), Place::Live => tr("Live TV", "Live-TV").into(), Place::Favorites => tr("Favorites", "Favoriten").into(), Place::Cloud(i) => self.store.accounts.get(i).map_or(String::new(), |a| a.name()), Place::Folder(i) => self.store.folders.get(i).and_then(|f| f.file_name()).map_or(tr("Folder", "Ordner").into(), |n| n.to_string_lossy().into_owned()) };
         // Von rechts her: Ansicht, Sortierung, Genre, Ungesehen. Was nicht passt, bleibt weg.
         let mut right = x + w;
         let live = self.place == Place::Live;
-        if !live && round(ui, pos2(right - 16.0, c), 32.0, Icon::List, DIM, self.store.list, "Liste", "").clicked() { self.store.list = true }
-        if !live && round(ui, pos2(right - 50.0, c), 32.0, Icon::Grid, DIM, !self.store.list, "Raster", "Größe mit Strg+Mausrad").clicked() { self.store.list = false }
+        if !live && round(ui, pos2(right - 16.0, c), 32.0, Icon::List, DIM, self.store.list, tr("List", "Liste"), "").clicked() { self.store.list = true }
+        if !live && round(ui, pos2(right - 50.0, c), 32.0, Icon::Grid, DIM, !self.store.list, tr("Grid", "Raster"), tr("Resize with Ctrl+mouse wheel", "Größe mit Strg+Mausrad")).clicked() { self.store.list = false }
         if !live { right -= 80.0 }
-        let group = if self.shown.categories { "Kategorie" } else { "Genre" };
-        let sorts = [if live { (Sort::Added, "Wie bei der Quelle", "Reihenfolge") } else { (Sort::Added, "Zuletzt dazugekommen", "Neu") }, (Sort::Name, "Name", "Name"), (Sort::Genre, group, group), (Sort::Year, "Jahr", "Jahr"), (Sort::Length, "Länge", "Länge")];
+        let group = if self.shown.categories { tr("Category", "Kategorie") } else { "Genre" };
+        let sorts = [if live { (Sort::Added, tr("Same as the source", "Wie bei der Quelle"), tr("Order", "Reihenfolge")) } else { (Sort::Added, tr("Recently added", "Zuletzt dazugekommen"), tr("New", "Neu")) }, (Sort::Name, "Name", "Name"), (Sort::Genre, group, group), (Sort::Year, tr("Year", "Jahr"), tr("Year", "Jahr")), (Sort::Length, tr("Length", "Länge"), tr("Length", "Länge"))];
         let sorts = &sorts[..if live { 3 } else { 5 }];
         let short = sorts.iter().find(|s| s.0 == self.sort).map_or("", |s| s.2);
         let r = drop_button(ui, &mut right, c, "sort", short);
         dropdown(&r, |ui| {
             for (s, label, _) in sorts { if entry(ui, label, "", self.sort == *s) { self.sort = *s; self.reverse = false } }
-            if entry(ui, "Umgekehrt", "", self.reverse) { self.reverse = !self.reverse }
+            if entry(ui, tr("Reversed", "Umgekehrt"), "", self.reverse) { self.reverse = !self.reverse }
         });
         let groups = self.shown.groups.clone();
         if groups.len() > 1 && w > 460.0 {
-            let every = if self.shown.categories { "Alle Kategorien" } else { "Alle Genres" };
+            let every = if self.shown.categories { tr("All categories", "Alle Kategorien") } else { tr("All genres", "Alle Genres") };
             let now = self.genre.clone().unwrap_or(every.into());
             let r = drop_button(ui, &mut right, c, "genre", &if now.chars().count() > 24 { now.chars().take(23).chain(['…']).collect() } else { now });
             dropdown(&r, |ui| {
@@ -249,24 +252,24 @@ impl App {
             });
         }
         if w > 560.0 && !live {
-            let bw = width(ui.painter(), "Ungesehen", 13.0, Medium) + 26.0;
+            let bw = width(ui.painter(), tr("Unwatched", "Ungesehen"), 13.0, Medium) + 26.0;
             let rect = Rect::from_min_size(pos2(right - bw, c - 16.0), vec2(bw, 32.0));
             let r = ui.interact(rect, ui.scope_id().with("ungesehen"), Sense::click()).on_hover_cursor(CursorIcon::PointingHand);
             ui.painter().rect_filled(rect, 9.0, if self.unseen { PAPER } else { white(if r.hovered() { 0.12 } else { 0.06 }) });
-            text(ui.painter(), rect.center(), Align2::CENTER_CENTER, "Ungesehen", 13.0, Medium, if self.unseen { INK } else { SOFT }, bw);
+            text(ui.painter(), rect.center(), Align2::CENTER_CENTER, tr("Unwatched", "Ungesehen"), 13.0, Medium, if self.unseen { INK } else { SOFT }, bw);
             if r.clicked() { self.unseen = !self.unseen }
             right = rect.left() - 8.0;
         }
         let r = text(ui.painter(), pos2(x, c), Align2::LEFT_CENTER, &name, 21.0, Bold, PAPER, right - x - 60.0);
         let state = if let Place::Cloud(i) = self.place { self.store.accounts.get(i).map(|a| a.id.clone()).and_then(|id| self.sync.get(&id).cloned().map(|s| (id, s))) } else { None };
-        let more = match &state { Some((_, s)) if s.running => s.text.clone(), _ if self.scanning > 0 => "Wird eingelesen".into(), _ => thousands(count) };
+        let more = match &state { Some((_, s)) if s.running => s.text.clone(), _ if self.scanning > 0 => tr("Reading", "Wird eingelesen").into(), _ => thousands(count) };
         if right - r.right() > 40.0 { text(ui.painter(), pos2(r.right() + 11.0, c + 2.0), Align2::LEFT_CENTER, &more, 13.5, Regular, FADED, right - r.right() - 20.0); }
         if let Some((id, s)) = state.filter(|(_, s)| s.failed) {
             let r = Rect::from_min_size(pos2(x, y + 48.0), vec2(w, 52.0));
             ui.painter().rect_filled(r, 12.0, white(0.08));
-            let bw = width(ui.painter(), "Noch einmal", 14.0, Medium) + 34.0;
+            let bw = width(ui.painter(), tr("Try again", "Noch einmal"), 14.0, Medium) + 34.0;
             text(ui.painter(), r.left_center() + vec2(18.0, 0.0), Align2::LEFT_CENTER, &s.text, 13.5, Medium, PAPER, w - bw - 40.0);
-            if button(ui, r.right_top() + vec2(-bw - 8.0, 8.0), "Noch einmal", None, false).clicked() {
+            if button(ui, r.right_top() + vec2(-bw - 8.0, 8.0), tr("Try again", "Noch einmal"), None, false).clicked() {
                 let service = self.account(&id).map(|a| a.service);
                 if self.passes.contains_key(&id) { self.refresh(&id, &ui.ctx().clone()) } else if let Some(s) = service { self.dialog = Some(Dialog::new(Page::Service(s))) }
             }
@@ -278,15 +281,15 @@ impl App {
     fn empty(&mut self, ui: &mut Ui, x: f32, y: f32, w: f32) -> f32 {
         let state = if let Place::Cloud(i) = self.place { self.store.accounts.get(i).and_then(|a| self.sync.get(&a.id)).cloned() } else { None };
         let (head, sub) = if state.as_ref().is_some_and(|s| s.failed) { return y }
-            else if state.as_ref().is_some_and(|s| s.running) { ("Deine Sammlung wird gelesen", "Beim ersten Mal kann das ein paar Minuten dauern.") }
-            else if matches!(self.place, Place::Cloud(_)) && !self.unseen && self.genre.is_none() { ("Hier liegen keine Videos", "Sobald in deinem Konto welche liegen, tauchen sie hier auf.") }
-            else if self.scanning > 0 { ("Ordner wird eingelesen", "Einen Moment noch.") }
-            else if self.unseen || self.genre.is_some() { ("Nichts passt zu dieser Auswahl", "Mit weniger Filtern taucht wieder etwas auf.") }
-            else if self.place == Place::Favorites { ("Noch keine Favoriten", "Wähle einen Titel und drücke Strg+D.") }
-            else { ("Hier sind keine Videos", "Scart sucht auch in Unterordnern. Rechtsklick auf den Ordner liest ihn neu ein.") };
+            else if state.as_ref().is_some_and(|s| s.running) { (tr("Reading your collection", "Deine Sammlung wird gelesen"), tr("This can take a few minutes the first time.", "Beim ersten Mal kann das ein paar Minuten dauern.")) }
+            else if matches!(self.place, Place::Cloud(_)) && !self.unseen && self.genre.is_none() { (tr("No videos here", "Hier liegen keine Videos"), tr("As soon as there are some in your account, they show up here.", "Sobald in deinem Konto welche liegen, tauchen sie hier auf.")) }
+            else if self.scanning > 0 { (tr("Reading the folder", "Ordner wird eingelesen"), tr("One moment.", "Einen Moment noch.")) }
+            else if self.unseen || self.genre.is_some() { (tr("Nothing matches these filters", "Nichts passt zu dieser Auswahl"), tr("Remove a filter to see more.", "Mit weniger Filtern taucht wieder etwas auf.")) }
+            else if self.place == Place::Favorites { (tr("No favorites yet", "Noch keine Favoriten"), tr("Select a title and press Ctrl+D.", "Wähle einen Titel und drücke Strg+D.")) }
+            else { (tr("There are no videos here", "Hier sind keine Videos"), tr("Scart looks in subfolders too. Right-click the folder to read it again.", "Scart sucht auch in Unterordnern. Rechtsklick auf den Ordner liest ihn neu ein.")) };
         text(ui.painter(), pos2(x + w / 2.0, y + 110.0), Align2::CENTER_CENTER, head, 18.0, Medium, PAPER, w);
         text(ui.painter(), pos2(x + w / 2.0, y + 138.0), Align2::CENTER_CENTER, sub, 14.0, Regular, DIM, w);
-        if (self.unseen || self.genre.is_some()) && button(ui, pos2(x + w / 2.0 - 78.0, y + 162.0), "Filter aufheben", None, false).clicked() { (self.unseen, self.genre) = (false, None) }
+        if (self.unseen || self.genre.is_some()) && button(ui, pos2(x + w / 2.0 - 78.0, y + 162.0), tr("Clear filters", "Filter aufheben"), None, false).clicked() { (self.unseen, self.genre) = (false, None) }
         y + 220.0
     }
 
@@ -336,17 +339,17 @@ impl App {
         self.columns = 1;
         const ROW: f32 = 50.0;
         // Spalten von rechts, der Name bekommt den Rest.
-        let group = if self.shown.categories { "Kategorie" } else { "Genre" };
+        let group = if self.shown.categories { tr("Category", "Kategorie") } else { "Genre" };
         let mut cols: Vec<(Sort, &str, f32)> = vec![];
         let mut rest = w;
-        for (s, n, cw, min) in [(Sort::Added, "Stand", 130.0, 420.0), (Sort::Length, "Länge", 120.0, 560.0), (Sort::Year, "Jahr", 70.0, 480.0), (Sort::Genre, group, 130.0, 700.0)] {
+        for (s, n, cw, min) in [(Sort::Added, tr("Progress", "Stand"), 130.0, 420.0), (Sort::Length, tr("Length", "Länge"), 120.0, 560.0), (Sort::Year, tr("Year", "Jahr"), 70.0, 480.0), (Sort::Genre, group, 130.0, 700.0)] {
             if w > min && (s != Sort::Genre || !self.shown.groups.is_empty()) { rest -= cw; cols.insert(0, (s, n, cw)) }
         }
         cols.insert(0, (Sort::Name, "Name", rest));
         let mut cx = x;
         for (s, n, cw) in &cols {
             let rect = Rect::from_min_size(pos2(cx, y), vec2(*cw, 30.0));
-            let sortable = *n != "Stand";
+            let sortable = *n != tr("Progress", "Stand");
             let r = ui.interact(rect, ui.scope_id().with(("spalte", n)), if sortable { Sense::click() } else { Sense::hover() });
             let on = sortable && self.sort == *s;
             let t = text(ui.painter(), pos2(cx + 10.0, rect.center().y), Align2::LEFT_CENTER, n, 12.5, Medium, if on || sortable && r.hovered() { PAPER } else { FADED }, *cw);
@@ -378,7 +381,7 @@ impl App {
                     Sort::Year => { text(ui.painter(), pos2(px, m), Align2::LEFT_CENTER, &t.year.map_or(String::new(), |y| y.to_string()), 13.0, Regular, DIM, cw - 16.0); }
                     Sort::Length => { text(ui.painter(), pos2(px, m), Align2::LEFT_CENTER, &t.length(), 13.0, Regular, DIM, cw - 16.0); }
                     Sort::Added => if let Some(p) = self.store.going(t) { bar(ui.painter(), Rect::from_min_size(pos2(px, m - 1.5), vec2(cw - 30.0, 3.0)), p.fraction()) }
-                        else if self.store.done(t) { icon(ui, Icon::Check, pos2(px + 7.0, m), 15.0, DIM); text(ui.painter(), pos2(px + 22.0, m), Align2::LEFT_CENTER, "Gesehen", 13.0, Regular, DIM, cw - 30.0); },
+                        else if self.store.done(t) { icon(ui, Icon::Check, pos2(px + 7.0, m), 15.0, DIM); text(ui.painter(), pos2(px + 22.0, m), Align2::LEFT_CENTER, tr("Watched", "Gesehen"), 13.0, Regular, DIM, cw - 30.0); },
                 }
                 cx += cw;
             }
@@ -414,12 +417,12 @@ impl App {
         context(r, |ui| {
             if one {
                 let going = self.store.going(t).is_some();
-                if entry(ui, if t.live() { "Ansehen" } else if going { "Fortsetzen" } else { "Abspielen" }, "Enter", false) { self.play(&t.key, false, &ctx) }
-                if going && entry(ui, "Von vorn", "", false) { self.play(&t.key, true, &ctx) }
+                if entry(ui, if t.live() { tr("Watch", "Ansehen") } else if going { tr("Resume", "Fortsetzen") } else { tr("Play", "Abspielen") }, "Enter", false) { self.play(&t.key, false, &ctx) }
+                if going && entry(ui, tr("Start over", "Von vorn"), "", false) { self.play(&t.key, true, &ctx) }
             }
-            if !t.live() && entry(ui, if done { "Als nicht gesehen markieren" } else { "Als gesehen markieren" }, "Strg+G", false) { self.mark(keys.clone(), !done, &ctx) }
-            if entry(ui, if liked { "Aus Favoriten nehmen" } else { "Zu Favoriten" }, "Strg+D", false) { self.like(keys.clone(), !liked, &ctx) }
-            if one && let Some(p) = t.file() && entry(ui, "Im Dateimanager zeigen", "", false) { reveal(p) }
+            if !t.live() && entry(ui, if done { tr("Mark as unwatched", "Als nicht gesehen markieren") } else { tr("Mark as watched", "Als gesehen markieren") }, tr("Ctrl+G", "Strg+G"), false) { self.mark(keys.clone(), !done, &ctx) }
+            if entry(ui, if liked { tr("Remove from favorites", "Aus Favoriten nehmen") } else { tr("Add to favorites", "Zu Favoriten") }, tr("Ctrl+D", "Strg+D"), false) { self.like(keys.clone(), !liked, &ctx) }
+            if one && let Some(p) = t.file() && entry(ui, tr("Show in file manager", "Im Dateimanager zeigen"), "", false) { reveal(p) }
         });
     }
 
@@ -460,8 +463,8 @@ fn drop_button(ui: &mut Ui, right: &mut f32, y: f32, id: &str, label: &str) -> R
     r
 }
 
-/// 12345 wird "12.345".
+/// 12345 wird "12.345" oder "12,345".
 pub fn thousands(n: usize) -> String {
     let s = n.to_string();
-    s.chars().enumerate().flat_map(|(i, c)| (i > 0 && (s.len() - i).is_multiple_of(3)).then_some('.').into_iter().chain([c])).collect()
+    s.chars().enumerate().flat_map(|(i, c)| (i > 0 && (s.len() - i).is_multiple_of(3)).then_some(if crate::lang::german() { '.' } else { ',' }).into_iter().chain([c])).collect()
 }

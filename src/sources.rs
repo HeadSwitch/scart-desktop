@@ -1,5 +1,7 @@
 //! Verbundene Quellen: einlesen, zwischenspeichern und nachladen, alles neben der Oberflaeche.
 
+use crate::lang::tr;
+use crate::say;
 use crate::app::{App, Now, Place};
 use crate::cloud::{self, Account, Service};
 use crate::library::{Home, Kind, Media, Pic, Title, cache, now};
@@ -68,7 +70,7 @@ impl App {
     /// Beim Start: erst der Zwischenspeicher, dann die Passwoerter, dann das Neue.
     pub fn wake_sources(&mut self, ctx: &egui::Context) {
         let ids: Vec<String> = self.store.accounts.iter().map(|a| a.id.clone()).collect();
-        for id in &ids { self.sync.insert(id.clone(), Sync { running: true, text: "Wird geöffnet".into(), ..Default::default() }); }
+        for id in &ids { self.sync.insert(id.clone(), Sync { running: true, text: tr("Opening", "Wird geöffnet").into(), ..Default::default() }); }
         let (send, ctx, pictures) = (self.send.clone(), ctx.clone(), self.store.tmdb);
         std::thread::spawn(move || {
             for id in &ids {
@@ -129,7 +131,7 @@ impl App {
             secret::forget(&id);
             let _ = std::fs::remove_file(stored(&id));
         });
-        self.toast_plain("Zugang entfernt. Dein Verlauf bleibt, falls du ihn wieder verbindest.");
+        self.toast_plain(tr("Access removed. Your history stays in case you connect it again.", "Zugang entfernt. Dein Verlauf bleibt, falls du ihn wieder verbindest."));
     }
 
     pub fn refresh(&mut self, id: &str, ctx: &egui::Context) {
@@ -138,7 +140,7 @@ impl App {
         }
         let Some((account, pass)) = self.access(id) else { return };
         let stop = Arc::new(AtomicBool::new(false));
-        self.sync.insert(id.into(), Sync { running: true, failed: false, text: "Wird gelesen".into(), stop: stop.clone() });
+        self.sync.insert(id.into(), Sync { running: true, failed: false, text: tr("Reading", "Wird gelesen").into(), stop: stop.clone() });
         let (send, ctx, id) = (self.send.clone(), ctx.clone(), id.to_owned());
         std::thread::spawn(move || {
             let count = |n: usize| {
@@ -171,10 +173,10 @@ impl App {
                 News::Pass(id, pass) => {
                     let ok = pass.is_some();
                     if let Some(p) = pass { self.passes.insert(id.clone(), p); }
-                    self.sync.insert(id, if ok { Sync::default() } else { Sync { failed: true, text: "Das gespeicherte Passwort fehlt. Bitte verbinde die Quelle noch einmal.".into(), ..Default::default() } });
+                    self.sync.insert(id, if ok { Sync::default() } else { Sync { failed: true, text: tr("The saved password is missing. Please connect the source again.", "Das gespeicherte Passwort fehlt. Bitte verbinde die Quelle noch einmal.").into(), ..Default::default() } });
                     self.refresh_old(ctx);
                 }
-                News::Count(id, n) => if let Some(s) = self.sync.get_mut(&id).filter(|s| s.running) { s.text = format!("{n} gelesen") },
+                News::Count(id, n) => if let Some(s) = self.sync.get_mut(&id).filter(|s| s.running) { s.text = say!("{n} read", "{n} gelesen") },
                 News::Failed(id, text) => { self.sync.insert(id, Sync { failed: true, text, ..Default::default() }); }
                 News::Titles(id, mut all, fresh) => {
                     if self.account(&id).is_none() { continue }
@@ -196,7 +198,7 @@ impl App {
                 News::Joined(Ok((mut a, pass, ring))) => {
                     let id = a.id.clone();
                     self.dialog = None;
-                    self.toast_plain(&if ring { format!("{} ist verbunden", a.name()) } else { format!("{} ist verbunden. Ohne Schlüsselbund liegt das Passwort in einer Datei, die nur du lesen darfst.", a.name()) });
+                    self.toast_plain(&if ring { say!("{} is connected", "{} ist verbunden", a.name()) } else { say!("{} is connected. Without a keyring, the password is kept in a file only you can read.", "{} ist verbunden. Ohne Schlüsselbund liegt das Passwort in einer Datei, die nur du lesen darfst.", a.name()) });
                     if let Some(s) = self.sync.remove(&id) { s.stop.store(true, Ordering::Relaxed) }
                     a.read = 0;
                     self.passes.insert(id.clone(), pass);
@@ -222,7 +224,7 @@ impl App {
                     }
                     self.rev += 1;
                     if self.pending.take_if(|p| *p == key).is_some() {
-                        if self.title(&key).is_some_and(|t| t.episodes.is_empty()) { self.toast_plain("Zu dieser Serie gibt es bei der Quelle keine Folgen.") } else { self.play(&key, false, ctx) }
+                        if self.title(&key).is_some_and(|t| t.episodes.is_empty()) { self.toast_plain(tr("The source has no episodes for this series.", "Zu dieser Serie gibt es bei der Quelle keine Folgen.")) } else { self.play(&key, false, ctx) }
                     }
                 }
                 News::Programs(key, p) => { self.programs.insert(key.clone(), (now() + if p.is_empty() { 60 } else { 300 }, p)); self.asked.remove(&key); }
@@ -232,7 +234,7 @@ impl App {
                 News::Tmdb(Err(e)) => if let Some(d) = &mut self.dialog { d.busy = false; d.error = Some(e) },
                 News::Tmdb(Ok(key)) => {
                     self.store.tmdb = key.is_some();
-                    if self.dialog.take_if(|d| d.busy).is_some() { self.toast_plain(if key.is_some() { "Bilder kommen jetzt von TMDB" } else { "Bilder von TMDB sind aus" }) }
+                    if self.dialog.take_if(|d| d.busy).is_some() { self.toast_plain(if key.is_some() { tr("Pictures now come from TMDB", "Bilder kommen jetzt von TMDB") } else { tr("Pictures from TMDB are off", "Bilder von TMDB sind aus") }) }
                     self.tmdb.key(key, ctx);
                     self.store.save();
                 }
@@ -278,10 +280,10 @@ impl App {
 
     /// Die Adresse fuer mpv. Erst hier kommen die Zugangsdaten dazu. None, wenn sie erst erfragt wird, dann folgt [News::Ready].
     pub fn address(&self, now: &Now, m: &Media, from: f64, ctx: &egui::Context) -> Result<Option<String>, String> {
-        let access = |id: &str| self.access(id).ok_or("Diese Quelle ist gerade nicht verbunden.");
+        let access = |id: &str| self.access(id).ok_or(tr("This source is not connected right now.", "Diese Quelle ist gerade nicht verbunden."));
         match m {
             Media::File(p) if p.exists() => Ok(Some(crate::mpv::place(p))),
-            Media::File(_) => Err("Die Datei ist nicht mehr da. Ist das Laufwerk angeschlossen?".into()),
+            Media::File(_) => Err(tr("The file is gone. Is the drive connected?", "Die Datei ist nicht mehr da. Ist das Laufwerk angeschlossen?").into()),
             Media::Stream { account, kind, id, ext } => {
                 let (a, pass) = access(account)?;
                 Ok(xtream::stream(&a, &pass, *kind, *id, ext))

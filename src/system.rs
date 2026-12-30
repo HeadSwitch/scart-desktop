@@ -1,6 +1,7 @@
 //! Was eine App unter Linux erst zu Hause sein laesst: Medientasten, die Steuerung im Panel und ein Bildschirm, der beim Schauen
 //! an bleibt. Fehlt auf einem Rechner etwas davon, laeuft Scart ohne.
 
+use crate::lang::tr;
 use eframe::egui;
 use souvlaki::{MediaControlEvent, MediaControls, MediaMetadata, MediaPlayback, MediaPosition, PlatformConfig};
 use std::path::Path;
@@ -69,7 +70,7 @@ impl System {
 
 fn inhibit() -> Option<zbus::blocking::Connection> {
     let c = zbus::blocking::Connection::session().ok()?;
-    c.call_method(Some("org.freedesktop.ScreenSaver"), "/org/freedesktop/ScreenSaver", Some("org.freedesktop.ScreenSaver"), "Inhibit", &("Scart", "Ein Film läuft")).ok()?;
+    c.call_method(Some("org.freedesktop.ScreenSaver"), "/org/freedesktop/ScreenSaver", Some("org.freedesktop.ScreenSaver"), "Inhibit", &("Scart", tr("A movie is playing", "Ein Film läuft"))).ok()?;
     Some(c)
 }
 
@@ -95,6 +96,6 @@ pub fn register() -> std::io::Result<std::path::PathBuf> {
     // In Anfuehrungszeichen, damit auch ein Pfad mit Leerzeichen geht.
     let me = std::env::current_exe()?.to_string_lossy().replace('\\', "\\\\").replace('"', "\\\"").replace('$', "\\$").replace('`', "\\`").replace('%', "%%");
     let file = apps.join("scart.desktop");
-    std::fs::write(&file, format!("[Desktop Entry]\nType=Application\nName=Scart\nComment=Filme und Serien an einem ruhigen Ort\nExec=\"{me}\" %F\nIcon=scart\nTerminal=false\nStartupWMClass=scart\nCategories=AudioVideo;Video;Player;\nMimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/mp2t;video/mpeg;\n"))?;
+    std::fs::write(&file, format!("[Desktop Entry]\nType=Application\nName=Scart\nComment=Movies, series and live TV in one calm place\nComment[de]=Filme, Serien und Live-TV an einem ruhigen Ort\nExec=\"{me}\" %F\nIcon=scart\nTerminal=false\nStartupWMClass=scart\nCategories=AudioVideo;Video;Player;\nMimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/mp2t;video/mpeg;\n"))?;
     Ok(file)
 }
