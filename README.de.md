@@ -1,6 +1,6 @@
 # Scart Desktop
 
-[English](README.md)
+[Webseite](https://headswitch.github.io/scart-desktop/de/) | [English](README.md)
 
 Filme, Serien und Live-TV an einem ruhigen Ort, für Linux. Die App für Fire TV ist [Scart](https://github.com/HeadSwitch/scart).
 

@@ -1,0 +1,29 @@
+# Stellt den Ordner web auf https://headswitch.github.io/scart-desktop/ bereit. Braucht unter Settings > Pages einmal die Quelle
+# "GitHub Actions".
+name: Website
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/pages.yml']
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web
+      - id: site
+        uses: actions/deploy-pages@v5
