@@ -35,7 +35,7 @@ fn newer(other: &str, own: &str) -> bool {
 
 /// Der Text der Version ohne Auszeichnung. Wie man installiert, steht im Fenster selbst.
 fn plain(notes: &str) -> String {
-    let lines = notes.lines().take_while(|l| !matches!(l.trim().trim_matches(['*', '#', ' ']), "Install" | "Install on Windows" | "Install on Linux"));
+    let lines = notes.lines().take_while(|l| !matches!(l.trim().trim_matches(['*', '#', ' ']), "Install" | "Installation"));
     let text: Vec<String> = lines.map(|l| l.trim_end().replace("**", "").replace('`', "").trim_start_matches('#').trim_start().to_owned()).map(|l| l.strip_prefix("- ").map_or(l.clone(), |r| format!("•  {r}"))).collect();
     text.join("\n").trim().chars().take(4000).collect()
 }

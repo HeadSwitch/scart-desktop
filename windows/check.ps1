@@ -19,7 +19,10 @@ function Picture($name) {
 }
 function Must($ok, $what) { if (-not $ok) { throw "Durchgefallen: $what" }; "ok  $what" }
 
-if ($Tests) { & $Tests; Must ($LASTEXITCODE -eq 0) 'alle Tests unter Windows' }
+if ($Tests) {
+  $p = Start-Process $Tests -PassThru -Wait -RedirectStandardOutput tests.txt; Get-Content tests.txt
+  Must ($p.ExitCode -eq 0) 'alle Tests unter Windows'
+}
 
 $p = Start-Process $Setup -PassThru; Start-Sleep 4; Picture 'installation'; Stop-Process $p -Force; Start-Sleep 1
 $p = Start-Process $Setup '/S' -PassThru -Wait
@@ -46,6 +49,18 @@ Picture 'start'
 [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point (($r.L + $r.R) / 2), (($r.T + $r.B) / 2 + 40); Start-Sleep -Milliseconds 600
 Picture 'film'
 $s.Refresh(); Must (-not $s.HasExited) 'laeuft noch nach dem Abspielen'
+# WinRT kennt nur die alte PowerShell.
+powershell.exe -NoProfile -Command {
+  Add-Type -AssemblyName System.Runtime.WindowsRuntime
+  $wait = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+  function Await($what, $type) { $t = $wait.MakeGenericMethod($type).Invoke($null, @($what)); [void]$t.Wait(8000); $t.Result }
+  $m = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType = WindowsRuntime]
+  foreach ($x in (Await $m::RequestAsync() $m).GetSessions()) {
+    $t = Await $x.TryGetMediaPropertiesAsync() ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties, Windows.Media.Control, ContentType = WindowsRuntime])
+    "Mediensteuerung von Windows: $($x.SourceAppUserModelId), $($t.Title), $($x.GetPlaybackInfo().PlaybackStatus)"
+  }
+}
+"powercfg:"; powercfg /requests | Select-String -Pattern 'scart' -Context 1, 1
 "Speicher: $([int]($s.WorkingSet64 / 1MB)) MB"
 $again = Start-Process $Setup '/S' -PassThru -Wait
 Must ($again.ExitCode -ne 0) 'Update wartet, solange Scart laeuft'

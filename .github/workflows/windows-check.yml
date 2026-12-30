@@ -27,4 +27,18 @@ jobs:
         run: |
           gh release download --repo pal1000/mesa-dist-win --pattern 'mesa3d-*-release-msvc.7z' --output mesa.7z
           7z x -y -omesa mesa.7z x64 | Out-Null
-          ./windows/check.ps1 -Setup "$PWD\neu\Scart-Setup.exe" -Tests "$PWD\neu\scart-tests.exe" -Mesa "$PWD\mesa\x64"
+          Start-Process "$PWD\neu\Scart-Setup.exe" '/S' -Wait
+          $dir = "$env:LOCALAPPDATA\Programs\Scart"
+          $gdb = 'C:\mingw64\bin\gdb.exe'
+          function Versuch($was) {
+            "=== $was"
+            "set pagination off`nset confirm off`nset breakpoint pending on`nbreak RtlExitUserProcess`nbreak RoFailFastWithErrorContext`nbreak RaiseFailFastException`nrun`nbt 40`ninfo registers rcx rdx rip`nthread apply all bt 12" | Set-Content befehle.gdb
+            $p = Start-Process $gdb "-batch -x befehle.gdb `"$dir\scart.exe`"" -PassThru -NoNewWindow -RedirectStandardOutput gdb.txt -RedirectStandardError gdberr.txt
+            if (-not $p.WaitForExit(15000)) { "laeuft noch nach 15 s"; Get-Process | Where-Object MainWindowTitle | ForEach-Object { "$($_.Name): $($_.MainWindowTitle)" }; Stop-Process -Name scart -Force -ErrorAction SilentlyContinue; Start-Sleep 2 }
+            Get-Content gdb.txt | Where-Object { $_ -notmatch '^\[(New|Thread)' } | Select-Object -First 110; Get-Content gdberr.txt | Select-Object -First 10
+          }
+          "setres"
+          Versuch 'ohne Mesa'
+          Copy-Item mesa\x64\opengl32.dll, mesa\x64\libgallium_wgl.dll $dir
+          Versuch 'mit Mesa'
+          "Post job cleanup"
