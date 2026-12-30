@@ -88,12 +88,15 @@ dd { margin: 0 }
 .lines > div { display: grid; grid-template-columns: 1fr 2fr; gap: 4px 28px; border-top: 1px solid var(--line); padding: 16px 0 }
 .lines dt { line-height: 1.55; font-size: 1.0625rem }
 
+.system { font-size: 1.5rem; margin-top: 40px }
+.one .system { display: none }
+.install b { color: var(--paper); font-weight: 500 }
 ol { list-style: none; padding: 0; counter-reset: s; margin: clamp(36px, 4vw, 60px) 0 26px }
 ol > li { counter-increment: s; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) minmax(0, 2.2fr); gap: 4px 20px; align-items: baseline; border-top: 1px solid var(--line); padding: 26px 0 30px }
 ol > li:last-child { border-bottom: 1px solid var(--line) }
 ol > li::before { content: counter(s); color: var(--dim); font: 400 1.0625rem/1.4 "Droid Sans Mono", monospace }
 ol p { margin-bottom: 16px }
-.install .switch { margin: 0 0 12px -.35em }
+ol .switch { margin: 0 0 12px -.35em }
 .command { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; background: rgb(255 255 255 / .05); border-radius: 14px; padding: 10px 10px 10px 20px }
 code { font: 400 .9375rem/1.6 "Droid Sans Mono", monospace; color: var(--paper); overflow-wrap: anywhere }
 .command .pill { flex: none; min-width: 7.2em; text-align: center }

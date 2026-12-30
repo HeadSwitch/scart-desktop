@@ -27,7 +27,7 @@ function page(de) {
       typeHint: t('Search: just start typing', 'Suchen: einfach lostippen'), ctrlK: t('Ctrl+K', 'Strg+K'), search: t('Search', 'Suchen'), searchHint: t('Title, genre or year', 'Titel, Genre oder Jahr'), enter: t('Enter to play', 'Enter spielt ab'), nothing: t('Nothing found for “%”', 'Nichts gefunden zu „%“'),
     },
   }
-  const title = t('Scart Desktop, a calm free player for Linux', 'Scart Desktop, der ruhige kostenlose Player für Linux')
+  const title = t('Scart Desktop, a calm free player for Windows and Linux', 'Scart Desktop, der ruhige kostenlose Player für Windows und Linux')
   const about = t('Movies, series and live TV in one window. Plays your folders, your debrid account and Xtream. Free, no ads, no account with us.', 'Filme, Serien und Live-TV in einem Fenster. Spielt deine Ordner, dein Debrid-Konto und Xtream. Kostenlos, ohne Werbung und ohne Konto bei uns.')
   const logo = label => `<svg class="mark" viewBox="0 0 232.5 57" ${label ? `role="img" aria-label="Scart"` : 'aria-hidden="true"'}><g transform="translate(-41.5 -61.5)"><path fill="none" stroke="currentColor" stroke-width="9" d="M76,66h-18a12,12 0,0 0,0 24h6a12,12 0,0 1,0 24h-18M126,66h-10a24,24 0,0 0,0 48h10M196,118.5v-52.5h16a13,13 0,0 1,0 26h-16M238,66h36M256,66v52.5"/><path fill="currentColor" fill-rule="evenodd" d="M137,118.5L155.5,61.5h9L183,118.5h-9.6l-4.2,-13h-18.4l-4.2,13zM153.7,96.5h12.6L160,77.2zM206,94h10.5L233,118.5h-10.5z"/></g></svg>`
   const pins = [[62, 56], [85, 112]].flatMap(([x, y]) => Array.from({ length: 10 }, (_, n) => `<rect x="${x + n * 46}" y="${y}" width="9" height="34" rx="1.5"/>`)).join('')
@@ -91,7 +91,7 @@ function page(de) {
 <main id="content">
 <section class="hero" id="top">
   <h1>${t('Movies, series and live TV.<br>Just start typing.', 'Filme, Serien und Live-TV.<br>Tipp einfach los.')}</h1>
-  <div><p>${t('Scart is a free player for Linux. It plays your own folders, your debrid account and Xtream. No ads, no account with us.', 'Scart ist ein kostenloser Player für Linux. Er spielt deine Ordner, dein Debrid-Konto und Xtream. Ohne Werbung und ohne Konto bei uns.')}</p><a class="pill" href="#install">${t('Get it for Linux', 'Für Linux holen')}</a></div>
+  <div><p>${t('Scart is a free player for Windows and Linux. It plays your own folders, your debrid account and Xtream. No ads, no account with us.', 'Scart ist ein kostenloser Player für Windows und Linux. Er spielt deine Ordner, dein Debrid-Konto und Xtream. Ohne Werbung und ohne Konto bei uns.')}</p><a class="pill" href="#install" data-windows="${t('Get it for Windows', 'Für Windows holen')}" data-linux="${t('Get it for Linux', 'Für Linux holen')}">${t('Get Scart', 'Scart holen')}</a></div>
 </section>
 <div class="desk">
   <div class="win" tabindex="-1" role="group" aria-label="${t('Scart to try out', 'Scart zum Ausprobieren')}"><img src="${up}img/window${t('', '-de')}.webp" width="1320" height="860" alt="${t('Home screen of Scart with a large picture of Metropolis, a list to continue watching and rows of posters', 'Startseite von Scart mit einem großen Bild von Metropolis, einer Liste zum Weiterschauen und Postern')}"></div>
@@ -130,18 +130,29 @@ function page(de) {
     [t('Passwords', 'Passwörter'), t('Kept in your system’s keyring', 'Liegen im Schlüsselbund deines Systems')],
     [t('Privacy', 'Datenschutz'), t('No statistics, no crash reports, no device ID', 'Keine Statistik, keine Absturzberichte, keine Gerätekennung')],
     [t('Updates', 'Updates'), t('Scart tells you when there is a new version. You can turn that off', 'Scart sagt dir, wenn es eine neue Version gibt. Abschalten geht auch')],
-    [t('Small', 'Klein'), t('One file of 28 MB, open in a blink', 'Eine Datei mit 28 MB, im Nu offen')],
+    [t('Small', 'Klein'), t('28 MB on Linux, 45 MB on Windows with everything included. Open in a blink', '28 MB unter Linux, 45 MB unter Windows mit allem drin. Im Nu offen')],
   ])}
 </section>
 
 <section class="install" id="install">
-  <h2>${t('On your PC in three steps', 'In drei Schritten auf deinem PC')}</h2>
-  <ol>
-    <li><h3>${t('Get mpv', 'mpv holen')}</h3><div><p>${t('It plays the videos. Which Linux do you use?', 'Es spielt die Videos ab. Welches Linux hast du?')}</p><div class="switch" role="group" aria-label="Linux">${distros.map(([n, c], k) => `<button type="button" aria-pressed="${!k}" data-command="${esc(c)}">${n}</button>`).join('')}</div>${copy('mpv', distros[0][1])}</div></li>
-    <li><h3>${t('Download Scart', 'Scart laden')}</h3><div><p>${t('One single file, nothing to unpack.', 'Eine einzige Datei, nichts zu entpacken.')}</p><a class="pill" href="${repo}/releases/latest">${t('Download', 'Herunterladen')}</a></div></li>
-    <li><h3>${t('Add it to your apps', 'Ins Startmenü legen')}</h3><div><p>${t('This puts Scart in its place. After that you open it like any other app.', 'Das legt Scart an seinen Platz. Danach öffnest du es wie jede andere App.')}</p>${copy('place', place)}</div></li>
-  </ol>
-  <p class="small">${t(`For 64-bit PCs and distributions from 2020 on, with X11 or Wayland. Version ${version} is young. If something is off, <a href="${repo}/issues">tell us</a>.`, `Für 64-Bit-PCs und Distributionen ab 2020, mit X11 oder Wayland. Version ${version} ist noch jung. Wenn etwas hakt, <a href="${repo}/issues">sag uns Bescheid</a>.`)}</p>
+  <div class="top-line"><h2>${t('On your PC in a minute', 'In einer Minute auf deinem PC')}</h2>
+    <div class="switch" role="group" aria-label="${t('Your system', 'Dein System')}" hidden><button type="button" aria-pressed="true" data-system="windows">Windows</button><button type="button" aria-pressed="false" data-system="linux">Linux</button></div></div>
+  <div data-for="windows">
+    <h3 class="system">Windows</h3>
+    <ol>
+      <li><h3>${t('Download Scart', 'Scart laden')}</h3><div><p>${t('Everything is included. For Windows 10 and 11, 64-bit.', 'Es ist alles drin. Für Windows 10 und 11 in 64 Bit.')}</p><a class="pill" href="${repo}/releases/latest/download/Scart-Setup.exe">${t('Download for Windows', 'Für Windows herunterladen')}</a></div></li>
+      <li><h3>${t('Open it', 'Öffnen')}</h3><div><p>${t('Windows may say it doesn’t know the publisher. That’s because Scart isn’t signed, a certificate costs money every year. If you trust the download, choose <b>More info</b>, then <b>Run anyway</b>.', 'Vielleicht meldet Windows, dass es den Herausgeber nicht kennt. Scart ist nicht signiert, denn ein Zertifikat kostet jedes Jahr Geld. Wenn du dem Download vertraust, wähle <b>Weitere Informationen</b> und dann <b>Trotzdem ausführen</b>.')}</p></div></li>
+    </ol>
+  </div>
+  <div data-for="linux">
+    <h3 class="system">Linux</h3>
+    <ol>
+      <li><h3>${t('Get mpv', 'mpv holen')}</h3><div><p>${t('It plays the videos. Which Linux do you use?', 'Es spielt die Videos ab. Welches Linux hast du?')}</p><div class="switch" role="group" aria-label="Linux">${distros.map(([n, c], k) => `<button type="button" aria-pressed="${!k}" data-command="${esc(c)}">${n}</button>`).join('')}</div>${copy('mpv', distros[0][1])}</div></li>
+      <li><h3>${t('Download Scart', 'Scart laden')}</h3><div><p>${t('One single file, nothing to unpack. For 64-bit PCs and distributions from 2020 on, with X11 or Wayland.', 'Eine einzige Datei, nichts zu entpacken. Für 64-Bit-PCs und Distributionen ab 2020, mit X11 oder Wayland.')}</p><a class="pill" href="${repo}/releases/latest/download/scart">${t('Download for Linux', 'Für Linux herunterladen')}</a></div></li>
+      <li><h3>${t('Add it to your apps', 'Ins Startmenü legen')}</h3><div><p>${t('This puts Scart in its place. After that you open it like any other app.', 'Das legt Scart an seinen Platz. Danach öffnest du es wie jede andere App.')}</p>${copy('place', place)}</div></li>
+    </ol>
+  </div>
+  <p class="small">${t(`Version ${version} is young. If something is off, <a href="${repo}/issues">tell us</a>. All versions are <a href="${repo}/releases">on GitHub</a>.`, `Version ${version} ist noch jung. Wenn etwas hakt, <a href="${repo}/issues">sag uns Bescheid</a>. Alle Versionen stehen <a href="${repo}/releases">auf GitHub</a>.`)}</p>
 </section>
 </main>
 

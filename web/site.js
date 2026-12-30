@@ -25,6 +25,20 @@ const up = e => {
 addEventListener('keyup', up)
 addEventListener('blur', () => up({}))
 
+// Zeigt nur den Weg fuer das eigene System. Umschalten geht, und ohne JavaScript stehen beide da.
+const ways = [...document.querySelectorAll('[data-for]')], systems = [...document.querySelectorAll('[data-system]')]
+function choose(system) {
+  ways.forEach(w => { w.hidden = w.dataset.for !== system })
+  systems.forEach(b => b.setAttribute('aria-pressed', b.dataset.system === system))
+}
+systems[0].parentElement.hidden = false
+document.querySelector('.install').classList.add('one')
+systems.forEach(b => b.addEventListener('click', () => choose(b.dataset.system)))
+const about = navigator.userAgent, own = /Windows/.test(about) ? 'windows' : /Linux/.test(about) && !/Android/.test(about) ? 'linux' : null
+choose(own ?? 'windows')
+const get = document.querySelector('.hero .pill')
+if (own) get.textContent = get.dataset[own]
+
 const command = document.getElementById('mpv')
 document.querySelectorAll('[data-command]').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('[data-command]').forEach(o => o.setAttribute('aria-pressed', o === b))
