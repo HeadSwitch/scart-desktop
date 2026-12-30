@@ -1,0 +1,195 @@
+{
+ "titles": [
+  {
+   "key": "m1",
+   "name": "Metropolis",
+   "year": 1927,
+   "genre": "Science-Fiction",
+   "minutes": 153,
+   "plot": "In der Stadt der Zukunft leben die Reichen in Türmen aus Licht, tief darunter halten Arbeiter die Maschinen am Laufen. Dann folgt der Sohn des Herrschers einer Unbekannten hinab.",
+   "wide": "b-1.jpg",
+   "poster": "p-1.jpg",
+   "seasons": 0
+  },
+  {
+   "key": "m2",
+   "name": "Nosferatu",
+   "year": 1922,
+   "genre": "Horror",
+   "minutes": 94,
+   "plot": "Ein junger Makler reist zu einem einsamen Schloss in den Bergen. Sein Gastgeber zeigt sich nur nachts, und er will in die Stadt ziehen.",
+   "wide": "b-2.jpg",
+   "poster": "p-2.jpg",
+   "seasons": 0
+  },
+  {
+   "key": "m8",
+   "name": "Frau im Mond",
+   "year": 1929,
+   "genre": "Science-Fiction",
+   "minutes": 165,
+   "plot": "Ein Professor ist sicher, dass es auf dem Mond Gold gibt. Eine Rakete startet, und nicht jeder an Bord meint es gut.",
+   "wide": "b-8.jpg",
+   "poster": "p-8-de.jpg",
+   "seasons": 0
+  },
+  {
+   "key": "m3",
+   "name": "Der General",
+   "year": 1926,
+   "genre": "Komödie",
+   "minutes": 78,
+   "plot": "Ein Lokführer liebt zwei Dinge: seine Lok und Annabelle. Als beide entführt werden, fährt er allein hinterher.",
+   "wide": "b-3.jpg",
+   "poster": "p-3-de.jpg",
+   "seasons": 0
+  },
+  {
+   "key": "m5",
+   "name": "Die Reise zum Mond",
+   "year": 1902,
+   "genre": "Science-Fiction",
+   "minutes": 13,
+   "plot": "Ein paar mutige Astronomen lassen sich zum Mond schießen. Der ist davon nicht begeistert.",
+   "wide": "b-5.jpg",
+   "poster": "p-5-de.jpg",
+   "seasons": 0
+  },
+  {
+   "key": "m6",
+   "name": "Sherlock Jr.",
+   "year": 1924,
+   "genre": "Komödie",
+   "minutes": 45,
+   "plot": "Ein Filmvorführer schläft bei der Arbeit ein und läuft geradewegs in den Film hinein.",
+   "wide": "b-6.jpg",
+   "poster": "p-6.jpg",
+   "seasons": 0
+  },
+  {
+   "key": "m10",
+   "name": "Safety Last!",
+   "year": 1923,
+   "genre": "Komödie",
+   "minutes": 73,
+   "plot": "Um seine Freundin zu beeindrucken, klettert ein Verkäufer an einem Hochhaus hinauf. Die Uhr ist im Weg.",
+   "wide": "b-10.jpg",
+   "poster": "p-10.jpg",
+   "seasons": 0
+  },
+  {
+   "key": "m12",
+   "name": "Die Nibelungen",
+   "year": 1924,
+   "genre": "Fantasy",
+   "minutes": 143,
+   "plot": "Siegfried reitet durch den tiefen Wald, einem Drachen und seinem Schicksal entgegen.",
+   "wide": "b-12.jpg",
+   "poster": "p-12.jpg",
+   "seasons": 0
+  },
+  {
+   "key": "m4",
+   "name": "Das Cabinet des Dr. Caligari",
+   "year": 1920,
+   "genre": "Horror",
+   "minutes": 76,
+   "plot": "Ein Schausteller führt einen Schlafwandler vor, der die Zukunft kennt. Am nächsten Morgen ist ein Mann tot.",
+   "wide": "b-4.jpg",
+   "poster": "p-4-de.jpg",
+   "seasons": 0
+  },
+  {
+   "key": "m7",
+   "name": "Faust",
+   "year": 1926,
+   "genre": "Horror",
+   "minutes": 107,
+   "plot": "Ein alter Gelehrter unterschreibt einen Vertrag, den er besser genauer gelesen hätte.",
+   "wide": "b-7.jpg",
+   "poster": "p-7.jpg",
+   "seasons": 0
+  },
+  {
+   "key": "m9",
+   "name": "Der Golem",
+   "year": 1920,
+   "genre": "Horror",
+   "minutes": 86,
+   "plot": "Ein Rabbi erweckt einen Riesen aus Lehm zum Leben. Erst hilft er, dann hört er nicht mehr.",
+   "wide": "b-9.jpg",
+   "poster": "p-9-de.jpg",
+   "seasons": 0
+  },
+  {
+   "key": "m11",
+   "name": "Der müde Tod",
+   "year": 1921,
+   "genre": "Fantasy",
+   "minutes": 105,
+   "plot": "Drei Kerzen, drei Geschichten: Eine junge Frau verhandelt mit dem Tod um ihren Liebsten.",
+   "wide": "b-11.jpg",
+   "poster": "p-11-de.jpg",
+   "seasons": 0
+  },
+  {
+   "key": "s1",
+   "name": "Les Vampires",
+   "year": 1915,
+   "genre": "Krimi",
+   "minutes": 0,
+   "plot": "Ein Reporter jagt eine Verbrecherbande durch das nächtliche Paris.",
+   "wide": "b-20.jpg",
+   "poster": "p-20.jpg",
+   "seasons": 2
+  },
+  {
+   "key": "s2",
+   "name": "Fantômas",
+   "year": 1913,
+   "genre": "Krimi",
+   "minutes": 0,
+   "plot": "Niemand kennt sein Gesicht. Der Kommissar kommt immer einen Moment zu spät.",
+   "wide": "b-21.jpg",
+   "poster": "p-21.jpg",
+   "seasons": 1
+  },
+  {
+   "key": "s3",
+   "name": "Judex",
+   "year": 1916,
+   "genre": "Krimi",
+   "minutes": 0,
+   "plot": "Ein Mann im schwarzen Umhang bringt einen betrügerischen Bankier vor Gericht.",
+   "wide": "b-22.jpg",
+   "poster": "p-22.jpg",
+   "seasons": 1
+  }
+ ],
+ "episodes": [
+  [
+   "Der Kopf",
+   20
+  ],
+  [
+   "Der Ring",
+   21
+  ],
+  [
+   "Das rote Buch",
+   6
+  ],
+  [
+   "Das Gespenst",
+   9
+  ],
+  [
+   "Die Flucht",
+   4
+  ],
+  [
+   "Augen",
+   12
+  ]
+ ]
+}
