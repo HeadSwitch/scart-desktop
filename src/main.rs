@@ -45,6 +45,8 @@ fn main() -> eframe::Result {
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png")).unwrap_or_default();
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_title("Scart").with_app_id("scart").with_icon(icon).with_decorations(false).with_inner_size(store.window).with_min_inner_size([640.0, 460.0]).with_drag_and_drop(true),
+        // Sonst ragt es unter Windows auf kleinen Bildschirmen hinaus.
+        centered: cfg!(windows),
         ..Default::default()
     };
     let done = eframe::run_native("Scart", options, Box::new(|cc| Ok(Box::new(App::new(cc, files)))));
