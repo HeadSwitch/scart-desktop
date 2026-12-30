@@ -46,6 +46,8 @@ if ($s.HasExited -or $s.MainWindowTitle -ne 'Scart') {
 Must (-not $s.HasExited -and $s.MainWindowTitle -eq 'Scart') "Fenster offen nach $($i / 2) s"
 Start-Sleep 5; [void][Win.Api]::SetForegroundWindow($s.MainWindowHandle)
 $r = New-Object Win.Api+RECT; [void][Win.Api]::GetWindowRect($s.MainWindowHandle, [ref]$r); "Fenster $($r.L),$($r.T) bis $($r.R),$($r.B)"
+$w = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea; "Frei neben der Taskleiste: $($w.Left),$($w.Top) bis $($w.Right),$($w.Bottom)"
+Must ($r.L -ge $w.Left -and $r.T -ge $w.Top -and $r.R -le $w.Right -and $r.B -le $w.Bottom) 'Fenster liegt nicht unter der Taskleiste'
 Picture 'start'
 [System.Windows.Forms.SendKeys]::SendWait('nosf'); Start-Sleep 2; Picture 'suche'
 [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 7

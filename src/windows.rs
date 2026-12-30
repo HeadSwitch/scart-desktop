@@ -5,11 +5,13 @@ use std::os::windows::ffi::OsStrExt;
 use std::os::windows::process::CommandExt;
 use std::path::Path;
 use std::ptr::{null, null_mut};
+use windows_sys::Win32::Foundation::RECT;
 use windows_sys::Win32::Globalization::{GetUserDefaultLocaleName, GetUserDefaultUILanguage};
 use windows_sys::Win32::Security::Credentials::{CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC, CREDENTIALW, CredDeleteW, CredFree, CredReadW, CredWriteW};
 use windows_sys::Win32::System::Power::{ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED, SetThreadExecutionState};
+use windows_sys::Win32::UI::HiDpi::GetDpiForSystem;
 use windows_sys::Win32::UI::Shell::ShellExecuteW;
-use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW, SW_SHOWNORMAL};
+use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW, SPI_GETWORKAREA, SW_SHOWNORMAL, SystemParametersInfoW};
 
 fn wide(s: impl AsRef<OsStr>) -> Vec<u16> {
     s.as_ref().encode_wide().chain([0]).collect()
@@ -83,6 +85,24 @@ pub fn reveal(path: &Path) {
     let _ = std::process::Command::new("explorer.exe").raw_arg(format!("/select,\"{}\"", path.display())).spawn();
 }
 
+/// Wo das Fenster beim Start hinkommt: mittig in die Flaeche, die die Taskleiste frei laesst, und nie groesser als sie. Sonst laege auf
+/// kleinen Bildschirmen die Steuerung im Player unter der Taskleiste. Gibt Ecke und Groesse in Punkten zurueck.
+pub fn place(want: [f32; 2]) -> ([f32; 2], [f32; 2]) {
+    let mut free = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+    // SAFETY: Windows schreibt genau ein RECT.
+    let (ok, dpi) = unsafe { (SystemParametersInfoW(SPI_GETWORKAREA, 0, &raw mut free as *mut _, 0) != 0, GetDpiForSystem()) };
+    if !ok || free.right <= free.left || free.bottom <= free.top {
+        return ([0.0; 2], want);
+    }
+    let scale = dpi.max(96) as f32 / 96.0;
+    fit([free.left, free.top, free.right, free.bottom].map(|v| v as f32 / scale), want)
+}
+
+fn fit([left, top, right, bottom]: [f32; 4], want: [f32; 2]) -> ([f32; 2], [f32; 2]) {
+    let size = [want[0].min(right - left), want[1].min(bottom - top)];
+    ([left + ((right - left - size[0]) / 2.0).floor(), top + ((bottom - top - size[1]) / 2.0).floor()], size)
+}
+
 /// Ein Hinweis des Systems, fuer den Fall, dass Scart selbst nichts zeigen kann.
 pub fn tell(text: &str) {
     // SAFETY: Beide Texte leben, bis der Hinweis geschlossen ist.
@@ -100,4 +120,19 @@ pub fn region() -> String {
     // SAFETY: Die Laenge stimmt mit dem Feld ueberein.
     let n = unsafe { GetUserDefaultLocaleName(name.as_mut_ptr(), name.len() as i32) };
     String::from_utf16_lossy(&name[..(n.max(1) - 1) as usize])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fit;
+
+    #[test]
+    fn fenster_bleibt_neben_der_taskleiste() {
+        // Kleiner Laptop, Leiste unten: volle freie Hoehe, nicht mehr.
+        assert_eq!(fit([0.0, 0.0, 1366.0, 720.0], [1320.0, 860.0]), ([23.0, 0.0], [1320.0, 720.0]));
+        // Grosser Bildschirm: gewuenschte Groesse, mittig.
+        assert_eq!(fit([0.0, 0.0, 1920.0, 1040.0], [1320.0, 860.0]), ([300.0, 90.0], [1320.0, 860.0]));
+        // Leiste links.
+        assert_eq!(fit([60.0, 0.0, 1024.0, 768.0], [1320.0, 860.0]), ([60.0, 0.0], [964.0, 768.0]));
+    }
 }
