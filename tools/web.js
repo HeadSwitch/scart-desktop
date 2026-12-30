@@ -129,6 +129,7 @@ function page(de) {
     [t('Media keys', 'Medientasten'), t('Pause from your keyboard or your desktop’s media controls', 'Pause per Tastatur oder über die Mediensteuerung deines Desktops')],
     [t('Passwords', 'Passwörter'), t('Kept in your system’s keyring', 'Liegen im Schlüsselbund deines Systems')],
     [t('Privacy', 'Datenschutz'), t('No statistics, no crash reports, no device ID', 'Keine Statistik, keine Absturzberichte, keine Gerätekennung')],
+    [t('Updates', 'Updates'), t('Scart tells you when there is a new version. You can turn that off', 'Scart sagt dir, wenn es eine neue Version gibt. Abschalten geht auch')],
     [t('Small', 'Klein'), t('One file of 28 MB, open in a blink', 'Eine Datei mit 28 MB, im Nu offen')],
   ])}
 </section>

@@ -35,6 +35,8 @@ pub enum News {
     Info(String, Result<Info, String>),
     Programs(String, Vec<Program>),
     Tmdb(Result<Option<String>, String>),
+    /// Die neueste Version und ob jemand von Hand danach gefragt hat.
+    Update(Result<Option<crate::update::Release>, String>, bool),
     /// Hier liegt das Video wirklich, und ab dieser Stelle geht es los.
     Ready(String, Result<String, String>, f64),
 }
@@ -231,6 +233,7 @@ impl App {
                 News::Ready(key, got, from) => if self.now.as_ref().is_some_and(|n| n.key == key) {
                     match (got, &mut self.mpv) { (Ok(url), Some(m)) => m.play(&url, from), (Err(e), _) => self.trouble = Some(e), _ => {} }
                 },
+                News::Update(got, by_hand) => self.updated(got, by_hand),
                 News::Tmdb(Err(e)) => if let Some(d) = &mut self.dialog { d.busy = false; d.error = Some(e) },
                 News::Tmdb(Ok(key)) => {
                     self.store.tmdb = key.is_some();
@@ -244,6 +247,7 @@ impl App {
         let time = ctx.input(|i| i.time);
         if time - self.checked > 60.0 {
             self.checked = time;
+            self.look_for_update(false, ctx);
             self.refresh_old(ctx);
             self.tmdb.save();
         }

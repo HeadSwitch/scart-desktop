@@ -87,7 +87,8 @@ impl App {
             y += 30.0;
         }
         // Der Rest rollt, falls viele Quellen verbunden sind.
-        let part = Rect::from_min_max(pos2(rect.left(), y), pos2(rect.right(), rect.bottom() - 140.0));
+        let new = self.release().is_some();
+        let part = Rect::from_min_max(pos2(rect.left(), y), pos2(rect.right(), rect.bottom() - if new { 180.0 } else { 140.0 }));
         ScrollArea::vertical().id_salt("quellen").auto_shrink(false).show(&mut area(ui, part, "quellen"), |ui| {
             let mut y = ui.max_rect().top();
             let mut gone = None;
@@ -122,8 +123,24 @@ impl App {
             if self.side_row(ui, rect, y, Icon::Plus, tr("Add a source", "Quelle hinzufügen"), tr("Xtream, debrid, NAS or folder", "Xtream, Debrid, NAS oder Ordner"), false, slim).clicked() { self.dialog = Some(Dialog::new(Page::Service(Service::RealDebrid))) }
             ui.allocate_rect(Rect::from_min_size(part.min, vec2(part.width(), y + 40.0 - ui.max_rect().top())), Sense::hover());
         });
-        let r = self.side_row(ui, rect, rect.bottom() - 132.0, Icon::Globe, tr("English", "Deutsch"), tr("Language", "Sprache"), false, slim);
-        dropdown(&r, |ui| for (code, name) in [("en", "English"), ("de", "Deutsch")] { if entry(ui, name, "", crate::lang::german() == (code == "de")) { self.speak(code, &ui.ctx().clone()) } });
+        let r = self.side_row(ui, rect, rect.bottom() - 132.0, Icon::Settings, tr("Settings", "Einstellungen"), tr("Language and updates", "Sprache und Updates"), false, slim);
+        dropdown(&r, |ui| {
+            let ctx = ui.ctx().clone();
+            heading(ui, tr("Language", "Sprache"));
+            for (code, name) in [("en", "English"), ("de", "Deutsch")] { if entry(ui, name, "", crate::lang::german() == (code == "de")) { self.speak(code, &ctx) } }
+            heading(ui, "Updates");
+            if entry(ui, tr("Check automatically", "Automatisch nachsehen"), "", self.store.updates) {
+                self.store.updates = !self.store.updates;
+                self.store.save();
+            }
+            if entry(ui, tr("Check now", "Jetzt nachsehen"), "", false) { self.look_for_update(true, &ctx) }
+            heading(ui, &format!("Scart {}", crate::update::OWN));
+        });
+        if new {
+            let r = self.side_row(ui, rect, rect.bottom() - 172.0, Icon::Arrival, tr("New version", "Neue Version"), &self.release().map_or(String::new(), |r| r.version.clone()), false, slim);
+            ui.painter().circle_filled(if slim { r.rect.center() + vec2(12.0, -10.0) } else { r.rect.right_center() - vec2(16.0, 0.0) }, 3.5, PAPER);
+            if r.clicked() { self.update_open = true }
+        }
         if self.side_row(ui, rect, rect.bottom() - 92.0, Icon::Play, tr("Open video", "Video öffnen"), tr("Ctrl+O", "Strg+O"), false, slim).clicked() { self.ask_video(ui.ctx()) }
         if self.side_row(ui, rect, rect.bottom() - 52.0, Icon::Keys, tr("Shortcuts", "Tasten"), "F1", false, slim).clicked() { self.help = true }
     }

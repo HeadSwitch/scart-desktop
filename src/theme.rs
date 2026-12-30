@@ -129,7 +129,8 @@ icons! {
     Cloud line "M7,18.5A4,4 0 0,1 6.8,10.5A5.5,5.5 0 0,1 17.3,9.6A4.5,4.5 0 0,1 17,18.5Z";
     Live line "M12,10.5A1.5,1.5 0 1,0 12,13.5A1.5,1.5 0 1,0 12,10.5M8,16A5.7,5.7 0 0,1 8,8M16,8A5.7,5.7 0 0,1 16,16M5,19A10,10 0 0,1 5,5M19,5A10,10 0 0,1 19,19";
     Picture line "M4,5H20V19H4ZM4,16L9.5,11L13,14.5L15.5,12.5L20,16.5";
-    Globe line "M12,3.5A8.5,8.5 0 1,0 12,20.5A8.5,8.5 0 1,0 12,3.5M3.5,12H20.5M12,3.5C7.5,8 7.5,16 12,20.5C16.5,16 16.5,8 12,3.5";
+    Settings line "M4,7H13M19,7H20M16,4.5A2.5,2.5 0 1,0 16,9.5A2.5,2.5 0 1,0 16,4.5M4,17H5M11,17H20M8,14.5A2.5,2.5 0 1,0 8,19.5A2.5,2.5 0 1,0 8,14.5";
+    Arrival line "M12,4V15M7,10.5L12,15.5L17,10.5M5,20H19";
     Keys line "M3.5,6.5H20.5V17.5H3.5ZM7,10H7.1M10.3,10H10.4M13.6,10H13.7M17,10H17.1M8,14H16";
 }
 
@@ -252,6 +253,12 @@ pub fn entry(ui: &mut Ui, label: &str, right: &str, on: bool) -> bool {
     if on { icon(ui, Icon::Check, rect.right_center() - vec2(17.0, 0.0), 14.0, PAPER) } else { text(ui.painter(), rect.right_center() - vec2(11.0, 0.0), Align2::RIGHT_CENTER, right, 12.0, Regular, FADED, w); }
     if r.clicked() { ui.close() }
     r.clicked()
+}
+
+/// Kleine Ueberschrift in einem Menue.
+pub fn heading(ui: &mut Ui, label: &str) {
+    let r = ui.allocate_exact_size(vec2(ui.available_width(), 28.0), Sense::hover()).0;
+    text(ui.painter(), r.left_center() + vec2(11.0, 2.0), Align2::LEFT_CENTER, label, 12.5, Medium, FADED, r.width() - 20.0);
 }
 
 pub fn menu_frame() -> egui::Frame {

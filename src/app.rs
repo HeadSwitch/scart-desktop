@@ -135,6 +135,9 @@ pub struct App {
     /// Laeuft los, sobald die Folgen da sind.
     pub pending: Option<String>,
     pub checked: f64,
+    /// Fragt gerade nach einer neuen Version, und ob ihr Fenster offen ist.
+    pub looking: bool,
+    pub update_open: bool,
     /// Wann ein abgerissener Sender noch einmal versucht wird und zum wievielten Mal.
     retry: (f64, u32),
     last: String,
@@ -160,11 +163,12 @@ impl App {
         let mut app = App {
             titles: vec![], pictures: Pictures::new(&cc.egui_ctx), shade: shade(&cc.egui_ctx), mpv, system: System::new(&cc.egui_ctx), place: Place::Start, sort: Sort::Added, reverse: false, genre: None, unseen: false,
             chosen: vec![], anchor: None, panel: false, season: None, now: None, view: View::Big, full: false, palette: None, help: false, toast: None, undo: vec![], shown: Shown::default(), rev: 0, index: HashMap::new(), columns: 1, follow: false, picked_at: (0.0, false), edge: 0.0, rolling: false,
-            moved: 0.0, scanning: 0, scans, scanned, send, inbox, jobs: workers(), dialog: None, tmdb: Tmdb::new(), passes: HashMap::new(), sync: HashMap::new(), asked: HashSet::new(), programs: HashMap::new(), pending: None, checked: 0.0, retry: (0.0, 0), last: String::new(), trouble: None, picked, pick, saved: 0.0, demo: None, old_size: None, store,
+            moved: 0.0, scanning: 0, scans, scanned, send, inbox, jobs: workers(), dialog: None, tmdb: Tmdb::new(), passes: HashMap::new(), sync: HashMap::new(), asked: HashSet::new(), programs: HashMap::new(), pending: None, checked: 0.0, looking: false, update_open: false, retry: (0.0, 0), last: String::new(), trouble: None, picked, pick, saved: 0.0, demo: None, old_size: None, store,
         };
         app.examples();
         for f in app.store.folders.clone() { app.read(&f, &cc.egui_ctx) }
         app.wake_sources(&cc.egui_ctx);
+        app.look_for_update(false, &cc.egui_ctx);
         app.open(&files, &cc.egui_ctx);
         app
     }
@@ -634,7 +638,7 @@ impl App {
         let hit = |m: Modifiers, k: Key| ctx.input_mut(|i| i.consume_key(m, k));
         let none = Modifiers::NONE;
         let ctrl = Modifiers::COMMAND;
-        if self.palette.is_some() || self.dialog.is_some() || egui::Popup::is_any_open(ctx) {
+        if self.palette.is_some() || self.dialog.is_some() || self.update_open || egui::Popup::is_any_open(ctx) {
             return; // Schnellsuche und Menues nehmen ihre Tasten selbst.
         }
         if hit(ctrl, Key::K) || hit(ctrl, Key::F) { return self.search("", ctx) }

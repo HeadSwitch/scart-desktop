@@ -180,6 +180,10 @@ pub struct Store {
     pub tmdb: bool,
     /// "en" oder "de", leer gilt die Sprache des Systems.
     pub language: Option<String>,
+    /// Ob Scart von sich aus nach neuen Versionen fragt, wann zuletzt, und was dabei herauskam.
+    pub updates: bool,
+    pub asked: u64,
+    pub release: Option<crate::update::Release>,
 }
 
 impl Default for Store {
@@ -201,6 +205,9 @@ impl Default for Store {
             examples: true,
             tmdb: false,
             language: None,
+            updates: true,
+            asked: 0,
+            release: None,
         }
     }
 }

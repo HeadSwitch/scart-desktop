@@ -18,7 +18,9 @@ Linux with X11 and Wayland. Playback needs `libmpv` (package `mpv`, on Debian an
   search or check anything there.
 - **Pictures from TMDB** with your own key, optional.
 
-Scart only connects to the sources you enter, to the picture addresses they name, and to TMDB if you turn it on. Passwords are kept in your
+Scart only connects to the sources you enter, to the picture addresses they name, and to TMDB if you turn it on. It also asks
+GitHub at most every six hours if there is a new version, which tells GitHub your IP address. You can turn that off under **Settings** at the
+bottom left. Nothing is downloaded or replaced on its own. Passwords are kept in your
 system's keyring. If there is none, they go into `~/.config/scart/zugang.json`, readable only by your user. If a storage redirects to another
 machine, that machine never sees your credentials.
 
@@ -34,7 +36,7 @@ machine, that machine never sees your credentials.
 | Small window on top of the others | Ctrl+P (on Wayland your desktop decides if it stays on top) |
 
 F1 shows all shortcuts. `scart --install` adds Scart to your app menu. The app speaks English and German. It follows your system, and you
-can switch at the bottom left.
+can switch under **Settings**.
 
 ## Building
 
@@ -50,6 +52,7 @@ can switch at the bottom left.
 | `mpv.rs` | Playback with libmpv, picture through OpenGL |
 | `app.rs` | State, shortcuts, playing |
 | `browse.rs`, `channels.rs`, `connect.rs`, `panel.rs`, `palette.rs`, `player.rs` | User interface |
+| `update.rs` | Notice about new versions |
 | `lang.rs` | English and German |
 | `system.rs` | Media keys, screen saver, app menu |
 

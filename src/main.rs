@@ -17,6 +17,7 @@ mod sources;
 mod system;
 mod theme;
 mod tmdb;
+mod update;
 mod xtream;
 
 use crate::lang::tr;
@@ -67,6 +68,7 @@ impl eframe::App for App {
         self.palette(&ctx, all);
         self.connect(&ctx, all);
         self.help(&ctx, all);
+        self.update(&ctx, all);
         if ctx.input(|i| !i.raw.hovered_files.is_empty()) {
             let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, Id::unique("ablegen")));
             p.rect_filled(all, 0.0, black(0.7));

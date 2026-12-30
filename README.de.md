@@ -18,6 +18,8 @@ mit X11 und Wayland. Zum Abspielen braucht es `libmpv` (Paket `mpv`, unter Debia
 - **Bilder von TMDB** mit eigenem Schlüssel, freiwillig.
 
 Verbindungen gehen nur zu den Quellen, die man selbst einträgt, zu den Bildadressen, die diese nennen, und zu TMDB, falls eingeschaltet.
+Außerdem fragt Scart höchstens alle sechs Stunden bei GitHub nach einer neuen Version, GitHub sieht dabei die IP-Adresse. Abschalten geht
+unten links unter **Einstellungen**. Von allein wird nichts geladen oder ausgetauscht.
 Passwörter liegen im Schlüsselbund des Systems. Gibt es keinen, kommen sie in `~/.config/scart/zugang.json`, lesbar nur für den eigenen
 Benutzer. Leitet ein Speicher auf einen anderen Rechner um, bekommt der die Zugangsdaten nicht zu sehen.
 
@@ -34,7 +36,7 @@ Benutzer. Leitet ein Speicher auf einen anderen Rechner um, bekommt der die Zuga
 
 Alle Tasten zeigt F1. `scart --install` legt einen Eintrag im Startmenü an.
 
-Die App spricht Englisch und Deutsch. Sie richtet sich nach dem System, umschalten geht links unten.
+Die App spricht Englisch und Deutsch. Sie richtet sich nach dem System, umschalten geht unter **Einstellungen**.
 
 ## Bauen
 
@@ -50,6 +52,7 @@ Die App spricht Englisch und Deutsch. Sie richtet sich nach dem System, umschalt
 | `secret.rs` | Passwörter im Schlüsselbund |
 | `app.rs` | Zustand, Tasten, Abspielen |
 | `browse.rs`, `channels.rs`, `connect.rs`, `panel.rs`, `palette.rs`, `player.rs` | Oberfläche |
+| `update.rs` | Hinweis auf neue Versionen |
 | `lang.rs` | Englisch und Deutsch |
 | `system.rs` | Medientasten, Bildschirmschoner, Startmenü |
 
