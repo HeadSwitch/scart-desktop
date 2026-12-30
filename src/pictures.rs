@@ -201,7 +201,7 @@ pub fn shade(ctx: &egui::Context) -> TextureHandle {
 
 /// Gibt frei gewordenen Speicher wirklich ans System zurueck, glibc behielte ihn sonst.
 pub fn trim() {
-    #[cfg(target_env = "gnu")]
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
     // SAFETY: Ruft nur glibc, ohne Zeiger.
     unsafe {
         libc::malloc_trim(0);

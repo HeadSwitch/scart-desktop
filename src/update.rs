@@ -35,7 +35,7 @@ fn newer(other: &str, own: &str) -> bool {
 
 /// Der Text der Version ohne Auszeichnung. Wie man installiert, steht im Fenster selbst.
 fn plain(notes: &str) -> String {
-    let lines = notes.lines().take_while(|l| !matches!(l.trim().trim_matches(['*', '#', ' ']), "Install" | "Installation"));
+    let lines = notes.lines().take_while(|l| !matches!(l.trim().trim_matches(['*', '#', ' ']), "Install" | "Install on Windows" | "Install on Linux"));
     let text: Vec<String> = lines.map(|l| l.trim_end().replace("**", "").replace('`', "").trim_start_matches('#').trim_start().to_owned()).map(|l| l.strip_prefix("- ").map_or(l.clone(), |r| format!("•  {r}"))).collect();
     text.join("\n").trim().chars().take(4000).collect()
 }
@@ -59,11 +59,18 @@ fn ask(from: &str) -> Result<Option<Release>, String> {
     }
 }
 
+#[cfg(any(not(windows), test))]
 fn quoted(path: &str) -> String {
     if path.chars().all(|c| c.is_ascii_alphanumeric() || "/._-+".contains(c)) { path.to_owned() } else { format!("'{}'", path.replace('\'', "'\\''")) }
 }
 
+#[cfg(windows)]
+const FILE: &str = "Scart-Setup.exe";
+#[cfg(not(windows))]
+const FILE: &str = "scart";
+
 /// Legt die geladene Datei genau dorthin, wo diese hier liegt.
+#[cfg(not(windows))]
 fn command() -> String {
     let me = std::env::current_exe().map_or("~/.local/bin/scart".into(), |p| quoted(&p.to_string_lossy()));
     format!("install -Dm755 ~/Downloads/scart {me}")
@@ -122,7 +129,7 @@ impl App {
             text(ui.painter(), pos2(x, rect.top() + 60.0), Align2::LEFT_TOP, &say!("You have {}", "Du hast {}", OWN), 13.5, Regular, DIM, w);
 
             // Unten: laden, dann ein Befehl. Dazwischen gehoert der Platz dem, was neu ist.
-            let foot = rect.bottom() - 164.0;
+            let foot = rect.bottom() - if cfg!(windows) { 112.0 } else { 164.0 };
             let part = Rect::from_min_max(pos2(x, rect.top() + 94.0), pos2(rect.right() - 20.0, foot - 14.0));
             ScrollArea::vertical().id_salt("neues").auto_shrink(false).show(&mut crate::area(ui, part, "neues"), |ui| {
                 let t = lines(ui.painter(), ui.max_rect().min, Align2::LEFT_TOP, &r.notes, 14.0, Regular, SOFT, w - 8.0, 400, Some(21.0));
@@ -131,18 +138,23 @@ impl App {
             line(ui.painter(), pos2(rect.left(), foot), pos2(rect.right(), foot));
             let mut c = crate::area(ui, rect, "neue-version-knoepfe");
             let b = button(&mut c, pos2(x, foot + 20.0), tr("Download", "Herunterladen"), None, true);
-            if b.clicked() { crate::system::browse(&format!("{REPO}/releases/download/v{}/scart", r.version)) }
+            if b.clicked() { crate::system::browse(&format!("{REPO}/releases/download/v{}/{FILE}", r.version)) }
             if button(&mut c, pos2(b.rect.right() + 10.0, foot + 20.0), tr("View on GitHub", "Auf GitHub ansehen"), None, false).clicked() { crate::system::browse(&format!("{REPO}/releases/tag/v{}", r.version)) }
-            let run = command();
-            text(c.painter(), pos2(x, foot + 72.0), Align2::LEFT_TOP, tr("Then run this command and restart Scart:", "Danach diesen Befehl ausführen und Scart neu starten:"), 13.5, Regular, DIM, w);
-            let field = Rect::from_min_size(pos2(x, foot + 98.0), vec2(w, 44.0));
-            c.painter().rect_filled(field, 10.0, black(0.3));
-            let copy = tr("Copy", "Kopieren");
-            let cw = width(c.painter(), copy, 14.0, Medium) + 34.0;
-            text(c.painter(), field.left_center() + vec2(14.0, 0.0), Align2::LEFT_CENTER, &run, 13.0, Regular, PAPER, w - cw - 30.0);
-            if button(&mut c, field.right_top() + vec2(-cw - 4.0, 4.0), copy, None, false).clicked() {
-                ctx.copy_text(run);
-                self.toast_plain(tr("Command copied", "Befehl kopiert"));
+            #[cfg(windows)]
+            text(c.painter(), pos2(x, foot + 72.0), Align2::LEFT_TOP, tr("Then close Scart and open the downloaded file.", "Danach Scart schließen und die geladene Datei öffnen."), 13.5, Regular, DIM, w);
+            #[cfg(not(windows))]
+            {
+                let run = command();
+                text(c.painter(), pos2(x, foot + 72.0), Align2::LEFT_TOP, tr("Then run this command and restart Scart:", "Danach diesen Befehl ausführen und Scart neu starten:"), 13.5, Regular, DIM, w);
+                let field = Rect::from_min_size(pos2(x, foot + 98.0), vec2(w, 44.0));
+                c.painter().rect_filled(field, 10.0, black(0.3));
+                let copy = tr("Copy", "Kopieren");
+                let cw = width(c.painter(), copy, 14.0, Medium) + 34.0;
+                text(c.painter(), field.left_center() + vec2(14.0, 0.0), Align2::LEFT_CENTER, &run, 13.0, Regular, PAPER, w - cw - 30.0);
+                if button(&mut c, field.right_top() + vec2(-cw - 4.0, 4.0), copy, None, false).clicked() {
+                    ctx.copy_text(run);
+                    self.toast_plain(tr("Command copied", "Befehl kopiert"));
+                }
             }
             if round(&mut c, rect.right_top() + vec2(-28.0, 30.0), 32.0, Icon::Close, DIM, false, tr("Close", "Schließen"), "Esc").clicked() { close = true }
         });

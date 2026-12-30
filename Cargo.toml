@@ -1,9 +1,9 @@
 [package]
 name = "scart"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2024"
 license = "GPL-3.0-only"
-description = "Movies, series and live TV in one calm place, for Linux"
+description = "Movies, series and live TV in one calm place, for Linux and Windows"
 
 [dependencies]
 base64 = "0.22"
@@ -11,7 +11,6 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 httpdate = "1"
 percent-encoding = "2"
 roxmltree = "0.21"
-secret-service = { version = "5", features = ["crypto-rust"] }
 ureq = { version = "3.6", default-features = false, features = ["rustls", "platform-verifier", "gzip", "json"] }
 url = "2"
 eframe = { version = "0.38.1", default-features = false, features = ["clipboard", "glow", "wayland", "x11"] }
@@ -21,10 +20,21 @@ libloading = "0.8"
 rfd = "0.18"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-libc = "0.2"
 regex = "1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+secret-service = { version = "5", features = ["crypto-rust"] }
 souvlaki = { version = "0.9.3", default-features = false, features = ["use_zbus"] }
 zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
+
+[target.'cfg(windows)'.dependencies]
+raw-window-handle = "0.6"
+souvlaki = { version = "0.9.3", default-features = false }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Security_Credentials", "Win32_System_Power", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[build-dependencies]
+winresource = "0.1"
 
 [lints.clippy]
 too_many_arguments = "allow"

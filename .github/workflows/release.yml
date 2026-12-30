@@ -1,5 +1,5 @@
-# Baut Scart, testet es und veroeffentlicht es als Version. Laeuft nur, wenn es jemand unter Actions > Release > Run workflow startet.
-# Nummer aus Cargo.toml, Text aus docs/releases/<Nummer>.md.
+# Baut Scart fuer Linux und Windows, testet beides und veroeffentlicht es als Version. Laeuft nur, wenn es jemand unter
+# Actions > Release > Run workflow startet. Nummer aus Cargo.toml, Text aus docs/releases/<Nummer>.md.
 name: Release
 on:
   workflow_dispatch:
@@ -9,28 +9,85 @@ on:
         type: boolean
         default: true
 permissions:
-  contents: write
+  contents: read
 jobs:
-  release:
-    runs-on: ubuntu-latest
+  linux:
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
-      - id: v
-        run: |
-          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          test -s "docs/releases/$v.md"
-          echo "v=$v" >> "$GITHUB_OUTPUT"
       - name: Test
         run: docker run --rm -v "$PWD:/scart:ro" -w /scart -e CARGO_TARGET_DIR=/tmp/ziel rust:bullseye cargo test --locked
       - name: Build
+        run: ./build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: target/alt/release/scart
+          if-no-files-found: error
+  windows-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tools
         run: |
-          ./build.sh
-          cp target/alt/release/scart scart
-          printf '\nSHA-256 of `scart`: `%s`\n' "$(sha256sum scart | cut -d' ' -f1)" | cat "docs/releases/${{ steps.v.outputs.v }}.md" - > notes.md
-          cat notes.md
-      - name: Publish
-        if: ${{ inputs.publish }}
+          sudo apt-get update -q
+          sudo apt-get install -y -q mingw-w64 nsis p7zip-full
+          rustup update stable
+          rustup target add x86_64-pc-windows-gnu
+      - name: Build
+        run: ./build-windows.sh
+      - name: Tests for Windows
+        env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER: x86_64-w64-mingw32-gcc
+        run: |
+          cargo test --locked --target x86_64-pc-windows-gnu --no-run --message-format=json | jq -r 'select(.executable and .profile.test) | .executable' | tail -1 > test.txt
+          cp "$(cat test.txt)" target/windows/scart-tests.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: |
+            target/windows/Scart-Setup.exe
+            target/windows/scart-tests.exe
+          if-no-files-found: error
+  windows-check:
+    needs: windows-build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: windows
+          path: neu
+      - name: Install, open, play, remove
+        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v${{ steps.v.outputs.v }}" scart --target "$GITHUB_SHA" --title "Scart Desktop ${{ steps.v.outputs.v }}" --notes-file notes.md
+        run: |
+          gh release download --repo pal1000/mesa-dist-win --pattern 'mesa3d-*-release-msvc.7z' --output mesa.7z
+          7z x -y -omesa mesa.7z x64 | Out-Null
+          ./windows/check.ps1 -Setup "$PWD\neu\Scart-Setup.exe" -Tests "$PWD\neu\scart-tests.exe" -Mesa "$PWD\mesa\x64"
+  publish:
+    if: ${{ inputs.publish }}
+    needs: [linux, windows-check]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          merge-multiple: true
+          path: neu
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          cp $(find neu -name scart) scart
+          cp $(find neu -name Scart-Setup.exe) Scart-Setup.exe
+          { cat "docs/releases/$v.md"; echo; echo '```'; sha256sum scart Scart-Setup.exe; echo '```'; } > notes.md
+          cat notes.md
+          gh release create "v$v" scart Scart-Setup.exe --target "$GITHUB_SHA" --title "Scart Desktop $v" --notes-file notes.md

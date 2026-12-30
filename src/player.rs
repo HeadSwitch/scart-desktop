@@ -213,10 +213,14 @@ impl App {
     }
 
     fn no_mpv(&mut self, ui: &mut Ui, all: Rect) {
+        #[cfg(windows)]
+        let missing = tr("The file libmpv-2.dll next to Scart is missing or damaged. Install Scart again.", "Die Datei libmpv-2.dll neben Scart fehlt oder ist beschädigt. Installiere Scart noch einmal.");
+        #[cfg(not(windows))]
+        let missing = tr("Install the mpv package (libmpv2 on Debian and Ubuntu) and restart Scart.", "Installiere das Paket mpv (unter Debian und Ubuntu libmpv2) und starte Scart neu.");
         let c = all.center();
         self.grip(ui, all, "film");
         text(ui.painter(), c - vec2(0.0, 50.0), Align2::CENTER_CENTER, tr("mpv is needed for playback", "Zum Abspielen fehlt mpv"), 22.0, Bold, PAPER, all.width() - 40.0);
-        lines(ui.painter(), c - vec2(0.0, 6.0), Align2::CENTER_CENTER, tr("Install the mpv package (libmpv2 on Debian and Ubuntu) and restart Scart.", "Installiere das Paket mpv (unter Debian und Ubuntu libmpv2) und starte Scart neu."), 14.5, Regular, DIM, 400.0f32.min(all.width() - 40.0), 3, Some(21.0));
+        lines(ui.painter(), c - vec2(0.0, 6.0), Align2::CENTER_CENTER, missing, 14.5, Regular, DIM, 400.0f32.min(all.width() - 40.0), 3, Some(21.0));
         if button(ui, c + vec2(-46.0, 34.0), tr("Back", "Zurück"), Some(Icon::Back), false).clicked() { self.now = None }
         self.window_buttons(ui, all.right(), all.top() + 29.0);
     }

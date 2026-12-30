@@ -60,10 +60,25 @@ struct Api {
     render_free: unsafe extern "C" fn(Handle),
 }
 
+/// Die Bibliothek von mpv verlangt vulkan-1.dll schon beim Laden. Die bringt der Grafiktreiber mit, und auf manchen Rechnern fehlt sie.
+/// Scart zeichnet ueber OpenGL und braucht sie nicht, deshalb liegt fuer diesen Fall ein leerer Ersatz bei.
+#[cfg(windows)]
+fn without_vulkan() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    // SAFETY: Beide Dateien tun beim Laden nichts. Sie bleiben geladen, solange Scart laeuft.
+    ONCE.call_once(|| unsafe {
+        let real = Library::new("vulkan-1.dll");
+        let lib = real.or_else(|_| Library::new(std::env::current_exe().unwrap_or_default().with_file_name("novulkan").join("vulkan-1.dll")));
+        std::mem::forget(lib);
+    });
+}
+
 impl Api {
     fn load() -> Option<Self> {
         // SAFETY: Die Namen und Formen stammen aus client.h und render.h von libmpv, beide Fassungen (1 und 2) sind darin gleich.
         unsafe {
+            #[cfg(windows)]
+            without_vulkan();
             let lib = ["libmpv.so.2", "libmpv.so.1", "libmpv.so", "libmpv-2.dll", "libmpv.dylib"].iter().find_map(|n| Library::new(n).ok())?;
             macro_rules! f { ($n:literal) => { *lib.get(concat!($n, "\0").as_bytes()).ok()? }; }
             Some(Api {

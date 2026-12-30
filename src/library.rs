@@ -216,15 +216,22 @@ pub fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
+#[cfg(not(windows))]
 fn base(var: &str, fallback: &str) -> PathBuf {
     std::env::var_os(var).map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(fallback)).join("scart")
 }
 
 pub fn config() -> PathBuf {
+    #[cfg(windows)]
+    return PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("Scart");
+    #[cfg(not(windows))]
     base("XDG_CONFIG_HOME", ".config")
 }
 
 pub fn cache() -> PathBuf {
+    #[cfg(windows)]
+    return PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("Scart");
+    #[cfg(not(windows))]
     base("XDG_CACHE_HOME", ".cache")
 }
 
@@ -505,7 +512,7 @@ pub fn scan(folder: &Path) -> Vec<Title> {
         let meta = path.metadata().ok();
         let modified = meta.as_ref().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
         // Mit dem Namen des Ordners davor: Wer direkt "Dark" waehlt, hat den Namen der Serie nur dort.
-        Found { path: format!("{above}/{}", path.strip_prefix(folder).unwrap_or(&path).to_string_lossy()), size: meta.map_or(0, |m| m.len()), modified, media: Media::File(path) }
+        Found { path: format!("{above}/{}", path.strip_prefix(folder).unwrap_or(&path).to_string_lossy()).replace(std::path::MAIN_SEPARATOR, "/"), size: meta.map_or(0, |m| m.len()), modified, media: Media::File(path) }
     }).collect();
     arrange(found, &Home::Folder(folder.into()))
 }

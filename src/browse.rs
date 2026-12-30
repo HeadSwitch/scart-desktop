@@ -109,7 +109,7 @@ impl App {
             if let Some(id) = gone { self.leave(&id) }
             let mut gone = None;
             for (i, f) in self.store.folders.clone().iter().enumerate() {
-                let name = f.file_name().map_or("/".into(), |n| n.to_string_lossy().into_owned());
+                let name = f.file_name().map_or(f.display().to_string(), |n| n.to_string_lossy().into_owned());
                 let r = self.side_row(ui, rect, y, Icon::Folder, &name, &f.to_string_lossy(), self.place == Place::Folder(i), slim);
                 if r.clicked() { self.go(Place::Folder(i)) }
                 context(&r, |ui| {

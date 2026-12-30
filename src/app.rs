@@ -151,6 +151,17 @@ enum Picked {
     Video(PathBuf),
 }
 
+#[cfg(windows)]
+fn window(cc: &eframe::CreationContext) -> Option<*mut std::ffi::c_void> {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    match cc.window_handle().ok()?.as_raw() { RawWindowHandle::Win32(w) => Some(w.hwnd.get() as *mut _), _ => None }
+}
+
+#[cfg(not(windows))]
+fn window(_: &eframe::CreationContext) -> Option<*mut std::ffi::c_void> {
+    None
+}
+
 impl App {
     pub fn new(cc: &eframe::CreationContext, files: Vec<PathBuf>) -> Self {
         theme::setup(&cc.egui_ctx);
@@ -161,7 +172,7 @@ impl App {
         let mut mpv = cc.get_proc_address.as_ref().zip(cc.gl.as_ref()).and_then(|(f, gl)| Mpv::new(&cc.egui_ctx, gl, &|name| f(name)));
         if let Some(m) = &mut mpv { m.volume(store.volume) }
         let mut app = App {
-            titles: vec![], pictures: Pictures::new(&cc.egui_ctx), shade: shade(&cc.egui_ctx), mpv, system: System::new(&cc.egui_ctx), place: Place::Start, sort: Sort::Added, reverse: false, genre: None, unseen: false,
+            titles: vec![], pictures: Pictures::new(&cc.egui_ctx), shade: shade(&cc.egui_ctx), mpv, system: System::new(&cc.egui_ctx, window(cc)), place: Place::Start, sort: Sort::Added, reverse: false, genre: None, unseen: false,
             chosen: vec![], anchor: None, panel: false, season: None, now: None, view: View::Big, full: false, palette: None, help: false, toast: None, undo: vec![], shown: Shown::default(), rev: 0, index: HashMap::new(), columns: 1, follow: false, picked_at: (0.0, false), edge: 0.0, rolling: false,
             moved: 0.0, scanning: 0, scans, scanned, send, inbox, jobs: workers(), dialog: None, tmdb: Tmdb::new(), passes: HashMap::new(), sync: HashMap::new(), asked: HashSet::new(), programs: HashMap::new(), pending: None, checked: 0.0, looking: false, update_open: false, retry: (0.0, 0), last: String::new(), trouble: None, picked, pick, saved: 0.0, demo: None, old_size: None, store,
         };

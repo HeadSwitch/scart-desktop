@@ -1,7 +1,6 @@
-//! Was eine App unter Linux erst zu Hause sein laesst: Medientasten, die Steuerung im Panel und ein Bildschirm, der beim Schauen
-//! an bleibt. Fehlt auf einem Rechner etwas davon, laeuft Scart ohne.
+//! Was eine App erst zu Hause sein laesst: Medientasten, die Mediensteuerung des Systems und ein Bildschirm, der beim Schauen an
+//! bleibt. Fehlt auf einem Rechner etwas davon, laeuft Scart ohne.
 
-use crate::lang::tr;
 use eframe::egui;
 use souvlaki::{MediaControlEvent, MediaControls, MediaMetadata, MediaPlayback, MediaPosition, PlatformConfig};
 use std::path::Path;
@@ -17,9 +16,10 @@ pub struct System {
 }
 
 impl System {
-    pub fn new(ctx: &egui::Context) -> Self {
+    /// [window] ist das Fenster unter Windows, dort haengt die Mediensteuerung daran.
+    pub fn new(ctx: &egui::Context, window: Option<*mut std::ffi::c_void>) -> Self {
         let (send, events) = channel();
-        let mut controls = MediaControls::new(PlatformConfig { dbus_name: "scart", display_name: "Scart", hwnd: None }).ok();
+        let mut controls = MediaControls::new(PlatformConfig { dbus_name: "scart", display_name: "Scart", hwnd: window }).ok();
         if let Some(c) = &mut controls {
             let ctx = ctx.clone();
             let _ = c.attach(move |e| {
@@ -68,24 +68,45 @@ impl System {
     }
 }
 
+#[cfg(windows)]
+use crate::windows::{open as browse_with, reveal as show};
+
+#[cfg(windows)]
+fn inhibit() -> Option<crate::windows::Awake> {
+    crate::windows::Awake::new()
+}
+
+#[cfg(not(windows))]
 fn inhibit() -> Option<zbus::blocking::Connection> {
     let c = zbus::blocking::Connection::session().ok()?;
-    c.call_method(Some("org.freedesktop.ScreenSaver"), "/org/freedesktop/ScreenSaver", Some("org.freedesktop.ScreenSaver"), "Inhibit", &("Scart", tr("A movie is playing", "Ein Film läuft"))).ok()?;
+    let why = crate::lang::tr("A movie is playing", "Ein Film läuft");
+    c.call_method(Some("org.freedesktop.ScreenSaver"), "/org/freedesktop/ScreenSaver", Some("org.freedesktop.ScreenSaver"), "Inhibit", &("Scart", why)).ok()?;
     Some(c)
+}
+
+#[cfg(not(windows))]
+fn browse_with(what: impl AsRef<std::ffi::OsStr>) {
+    let _ = std::process::Command::new("xdg-open").arg(what).spawn();
+}
+
+/// Dateimanager unter Linux koennen selten eine Datei markieren, dort oeffnet sich ihr Ordner.
+#[cfg(not(windows))]
+fn show(path: &Path) {
+    browse_with(path.parent().unwrap_or(path));
 }
 
 /// Oeffnet eine Seite im Browser.
 pub fn browse(url: &str) {
-    let _ = std::process::Command::new("xdg-open").arg(url).spawn();
+    browse_with(url);
 }
 
-/// Zeigt eine Datei im Dateimanager.
+/// Zeigt eine Datei oder einen Ordner im Dateimanager.
 pub fn reveal(path: &Path) {
-    let dir = if path.is_dir() { path } else { path.parent().unwrap_or(path) };
-    let _ = std::process::Command::new("xdg-open").arg(dir).spawn();
+    if path.is_dir() { browse_with(path) } else { show(path) }
 }
 
-/// Traegt Scart ins Startmenue ein, nur fuer diesen Benutzer. Danach taucht es auch unter "Oeffnen mit" auf.
+/// Traegt Scart ins Startmenue ein, unter Windows erledigt das die Installation. Nur fuer diesen Benutzer. Danach taucht es auch unter "Oeffnen mit" auf.
+#[cfg(not(windows))]
 pub fn register() -> std::io::Result<std::path::PathBuf> {
     let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
     let share = std::env::var_os("XDG_DATA_HOME").map(std::path::PathBuf::from).filter(|p| p.is_absolute()).unwrap_or(home.join(".local/share"));

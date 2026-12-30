@@ -1,5 +1,8 @@
 //! Scart fuer den PC.
 
+// Unter Windows ohne schwarzes Konsolenfenster.
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 mod app;
 mod browse;
 mod channels;
@@ -18,6 +21,8 @@ mod system;
 mod theme;
 mod tmdb;
 mod update;
+#[cfg(windows)]
+mod windows;
 mod xtream;
 
 use crate::lang::tr;
@@ -28,6 +33,7 @@ use theme::*;
 fn main() -> eframe::Result {
     let store = library::Store::load();
     lang::set(store.language.as_deref());
+    #[cfg(not(windows))]
     if std::env::args().any(|a| a == "--install") {
         match system::register() {
             Ok(p) => println!("{}", say!("Scart is now in your app menu ({}).", "Scart steht jetzt im Startmenü ({}).", p.display())),
@@ -41,7 +47,13 @@ fn main() -> eframe::Result {
         viewport: egui::ViewportBuilder::default().with_title("Scart").with_app_id("scart").with_icon(icon).with_decorations(false).with_inner_size(store.window).with_min_inner_size([640.0, 460.0]).with_drag_and_drop(true),
         ..Default::default()
     };
-    eframe::run_native("Scart", options, Box::new(|cc| Ok(Box::new(App::new(cc, files)))))
+    let done = eframe::run_native("Scart", options, Box::new(|cc| Ok(Box::new(App::new(cc, files)))));
+    // Ohne Konsole saehe sonst niemand, warum nichts aufgeht.
+    #[cfg(windows)]
+    if let Err(e) = &done {
+        windows::tell(&say!("Scart can't start. Please update your graphics driver.\n\n{}", "Scart kann nicht starten. Bitte aktualisiere deinen Grafiktreiber.\n\n{}", e));
+    }
+    done
 }
 
 /// Ein eigener Bereich an fester Stelle.

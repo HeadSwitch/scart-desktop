@@ -1,0 +1,16 @@
+Scart
+https://github.com/HeadSwitch/scart-desktop
+Copyright HeadSwitch. Free software under the GNU General Public License, version 3. The full text follows below.
+
+libmpv-2.dll
+The player library of mpv, with FFmpeg and other libraries built in, under the GNU General Public License. Unchanged build of mpv revision
+55d3feb45c from 2026-11-08.
+Source code of mpv: https://github.com/mpv-player/mpv/tree/55d3feb45c
+Build scripts with the sources of all libraries: https://github.com/shinchiro/mpv-winbuild-cmake
+Download of this build: https://sourceforge.net/projects/mpv-player-windows/files/libmpv/
+
+Roboto
+Font by Google under the Apache License, version 2.0. https://www.apache.org/licenses/LICENSE-2.0
+
+------------------------------------------------------------------------------------------------------------------------
+
