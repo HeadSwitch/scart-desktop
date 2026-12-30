@@ -28,7 +28,10 @@ $p = Start-Process $Setup -PassThru; Start-Sleep 4; Picture 'installation'; Stop
 $p = Start-Process $Setup '/S' -PassThru -Wait
 $dir = "$env:LOCALAPPDATA\Programs\Scart"
 Must ((Test-Path "$dir\scart.exe") -and (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Scart.lnk")) 'installiert, samt Startmenue'
+$s = Start-Process "$dir\scart.exe" -PassThru; Start-Sleep 6; $s.Refresh()
+Must (-not $s.HasExited -and $s.MainWindowTitle -eq 'Scart') 'ohne Grafiktreiber kommt ein Hinweis'; Picture 'ohne-treiber'; Stop-Process $s -Force; Start-Sleep 1
 # Diese Rechner haben keine Grafikkarte, deshalb OpenGL aus Mesa daneben. In der Installation liegt es nicht.
+$env:GALLIUM_DRIVER = 'llvmpipe'
 Copy-Item "$Mesa\opengl32.dll", "$Mesa\libgallium_wgl.dll" $dir
 "Vulkan auf diesem Rechner: $(Test-Path "$env:WINDIR\System32\vulkan-1.dll")"
 
