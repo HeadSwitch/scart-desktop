@@ -29,8 +29,14 @@ Must ((Test-Path "$dir\scart.exe") -and (Test-Path "$env:APPDATA\Microsoft\Windo
 Copy-Item "$Mesa\opengl32.dll", "$Mesa\libgallium_wgl.dll" $dir
 "Vulkan auf diesem Rechner: $(Test-Path "$env:WINDIR\System32\vulkan-1.dll")"
 
-$s = Start-Process "$dir\scart.exe" -PassThru
-foreach ($i in 1..60) { Start-Sleep -Milliseconds 500; $s.Refresh(); if ($s.MainWindowHandle -ne 0 -or $s.HasExited) { break } }
+$s = Start-Process "$dir\scart.exe" -PassThru -RedirectStandardError fehler.txt
+[void]$s.Handle # sonst fehlt spaeter der Endcode
+foreach ($i in 1..60) { Start-Sleep -Milliseconds 500; $s.Refresh(); if ($s.MainWindowTitle -eq 'Scart' -or $s.HasExited) { break } }
+if ($s.HasExited -or $s.MainWindowTitle -ne 'Scart') {
+  "Beendet: $($s.HasExited), Endcode: $(if ($s.HasExited) { '0x{0:X}' -f $s.ExitCode }), Titel: '$($s.MainWindowTitle)'"
+  Get-Content fehler.txt; Picture 'fehler'
+  Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Application Error' } -MaxEvents 2 -ErrorAction SilentlyContinue | ForEach-Object Message
+}
 Must (-not $s.HasExited -and $s.MainWindowTitle -eq 'Scart') "Fenster offen nach $($i / 2) s"
 Start-Sleep 5; [void][Win.Api]::SetForegroundWindow($s.MainWindowHandle)
 $r = New-Object Win.Api+RECT; [void][Win.Api]::GetWindowRect($s.MainWindowHandle, [ref]$r); "Fenster $($r.L),$($r.T) bis $($r.R),$($r.B)"

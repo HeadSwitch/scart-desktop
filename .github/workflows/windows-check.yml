@@ -1,0 +1,30 @@
+# Vorlaeufig: wiederholt nur die Pruefung unter Windows, mit den Dateien eines frueheren Laufs.
+name: Windows check
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Run that built the files
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: windows
+          path: neu
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo pal1000/mesa-dist-win --pattern 'mesa3d-*-release-msvc.7z' --output mesa.7z
+          7z x -y -omesa mesa.7z x64 | Out-Null
+          ./windows/check.ps1 -Setup "$PWD\neu\Scart-Setup.exe" -Tests "$PWD\neu\scart-tests.exe" -Mesa "$PWD\mesa\x64"
