@@ -1,0 +1,36 @@
+# Baut Scart, testet es und veroeffentlicht es als Version. Laeuft nur, wenn es jemand unter Actions > Release > Run workflow startet.
+# Nummer aus Cargo.toml, Text aus docs/releases/<Nummer>.md.
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the release (off = only build and test)
+        type: boolean
+        default: true
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - id: v
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          test -s "docs/releases/$v.md"
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+      - name: Test
+        run: docker run --rm -v "$PWD:/scart:ro" -w /scart -e CARGO_TARGET_DIR=/tmp/ziel rust:bullseye cargo test --locked
+      - name: Build
+        run: |
+          ./build.sh
+          cp target/alt/release/scart scart
+          printf '\nSHA-256 of `scart`: `%s`\n' "$(sha256sum scart | cut -d' ' -f1)" | cat "docs/releases/${{ steps.v.outputs.v }}.md" - > notes.md
+          cat notes.md
+      - name: Publish
+        if: ${{ inputs.publish }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ steps.v.outputs.v }}" scart --target "$GITHUB_SHA" --title "Scart Desktop ${{ steps.v.outputs.v }}" --notes-file notes.md
