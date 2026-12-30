@@ -1,11 +1,9 @@
 # Stellt den Ordner web auf https://headswitch.github.io/scart-desktop/ bereit. Braucht unter Settings > Pages einmal die Quelle
 # "GitHub Actions".
 name: Website
+# Geht von Hand oder am Ende von release.yml, damit die Seite nie auf eine Version zeigt, die es noch nicht gibt.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['web/**', '.github/workflows/pages.yml']
 permissions:
   contents: read
   pages: write

@@ -76,6 +76,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      actions: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
@@ -92,3 +93,4 @@ jobs:
           { cat "docs/releases/$v.md"; echo; echo '```'; sha256sum scart Scart-Setup.exe; echo '```'; } > notes.md
           cat notes.md
           gh release create "v$v" scart Scart-Setup.exe --target "$GITHUB_SHA" --title "Scart Desktop $v" --notes-file notes.md
+          gh workflow run pages.yml --ref main
